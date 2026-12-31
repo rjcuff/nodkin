@@ -13,7 +13,7 @@ const CAST = {
   lime: { base: '#9be82e', spots: ['#0c9c74', '#f4ff4f', '#3fd45a', '#fdffc2'], ink: '#0a3b2c', eyes: { gap: 12.5, size: 0.78, y: -2 }, mouthY: 3, rest: { ...ROUND, ...lips(6.5, 5.5) } },
   berry: { base: '#f53bb8', spots: ['#5a1fd6', '#ff7ac8', '#c42bff', '#ffc2e6'], ink: '#3a0a5c', cheeks: '#ffd3ee', rest: { ...ROUND, ...lips(3.8, 3), wink: 1, blep: 1 } },
   nova: { base: '#1c1547', spots: ['#ff2fa0', '#19e0ff', '#2c6bff', '#b48cff'], ink: '#ffffff', eyes: { gap: 8.6 }, mouthY: 4.5, rest: { ...ROUND, eyeWide: 2.9, top: 3.4, bottom: 3.4, ...lips(3.8, 1.4), cat: 1.6 } },
-  pearl: { base: '#f1ecff', spots: ['#a99bff', '#ffd0ea', '#a8ecff', '#fff6c9'], ink: '#41348a', cheeks: '#ff8fc0', isSleepy: true, mouthY: 6, rest: { ...SHUT, ...lips(1.3, -1.1, 1.5), cheeks: 0.9 } },
+  pearl: { base: '#f1ecff', spots: ['#a99bff', '#ffd0ea', '#a8ecff', '#fff6c9'], ink: '#41348a', lights: '#7a63ee', cheeks: '#ff8fc0', isSleepy: true, mouthY: 6, rest: { ...SHUT, ...lips(1.3, -1.1, 1.5), cheeks: 0.9 } },
   melon: { base: '#ff5c8d', spots: ['#ff2f62', '#ffd84f', '#ff9ad2', '#a8ffd0'], ink: '#57082f', hasTeeth: true, eyes: { gap: 7.6, y: -2, size: 1.1, pupil: 2.3 }, mouthY: 7.5, rest: { ...BIG, uneven: 0.2, ...lips(5, 0.6, 7) } },
 } satisfies Record<string, MarbleSpec>;
 

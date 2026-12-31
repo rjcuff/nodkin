@@ -1,5 +1,6 @@
 // One puppet for all marbles: a glass ball with soft colors inside it, and a face.
 // Everything it does happens in the glass. 0, 0 is the middle of the ball.
+import { edge } from '../edge.ts';
 import { TAU, blink, clamp, easeOut, round as n, shake, times, wave } from '../math.ts';
 import type { Attributes, Pack, Shape, Values } from '../types.ts';
 
@@ -11,6 +12,8 @@ export type MarbleSpec = {
   /** Eyes and mouth. A very dark version of its own color looks best */
   ink: string;
   cheeks?: string;
+  /** Only for a marble that is almost white: the color of the three lights it thinks with */
+  lights?: string;
   /** With a pupil, the eyes are white. An iris goes around the pupil */
   eyes?: { count?: 1 | 2; gap?: number; y?: number; size?: number; pupil?: number; iris?: string };
   mouthY?: number;
@@ -21,11 +24,15 @@ export type MarbleSpec = {
 };
 
 const RADIUS = 24.5;
+const FAR = RADIUS * 1.04; // a little outside the edge, so no gap shows
 const POINTS = 22;
 const BITS = 8;
-const LIQUIDS = 3;
+const LIGHTS = 3;
+const STRIPES = 8; // around the whole ball, so you see half of them
 const LOOK_TIME = 2400; // ms to look at both sides
-const FILL_TIME = 1700; // ms until the next color starts to rise. Each needs twice as long to reach the top
+const THINK_TIME = 1500; // ms for one wave through the lights
+const TURN_TIME = 2600; // ms for the ball to turn once while it works
+const STEP_TIME = 325; // ms between two hops while it works
 /** Where every spot starts (turns), how far it is from the middle, how big it is, and how fast it goes around. */
 const SPOTS = [[0.62, 13, 27, 1], [0.12, 15, 25, -0.7], [0.88, 16, 22, 1.35], [0.38, 17, 19, -1.1]] as const;
 
@@ -64,12 +71,12 @@ function posesOf(marble: MarbleSpec, seed: number): Pack['poses'] {
       still: 500,
       act: (_, life) => ({ ...BIG, ...lips(2, 1.7), tilt: 8 + wave(life, 2600) * 3, lookX: 0.35, faceX: 2, open: open(life), size: 0.9, voice: 0.3 + voice(life) * 0.7, hear: 1, rate: 0.2 + voice(life) * 0.3 }),
     },
-    // The colors twist into a swirl, and it looks up
+    // Three lights wave inside the glass, and its eyes go along with them
     thinking: {
-      still: 900,
+      still: 560,
       act(_, life) {
-        const side = wave(life, 4200) > 0 ? 1 : -1;
-        return { ...ROUND, ...lips(2.1, 0.5), mouthX: side * 2.4, skew: side * 0.7, faceX: side * 4, faceY: -4, lookX: side * 0.7, lookY: -0.8, uneven: side * 0.1, tilt: side * 6, open: open(life, 3000), swirl: 1, spread: 0.75, rate: 0.42, follow: 0.2 };
+        const side = Math.sin((lightAt(life) - 0.5) * Math.PI);
+        return { ...ROUND, ...lips(2, 0.5), mouthX: 1.6, skew: 0.7, faceX: side * 1.6, faceY: 5.5, lookX: side, lookY: -1, uneven: 0.08, tilt: side * 3.5, open: open(life, 3000), think: 1, spread: 0.85, rate: 0.3, follow: 0.2 };
       },
     },
     // Looks to one side, then turns all the way around to look at the other
@@ -82,12 +89,12 @@ function posesOf(marble: MarbleSpec, seed: number): Pack['poses'] {
         return { ...BIG, ...lips(1.5, -1.3, 1.5), faceX: side * 7, lookX: side, spin: isBack !== isTurning ? 1 : 0, squash: isTurning ? -0.03 : 0.02, rate: 0.3, follow: 0.1 };
       },
     },
-    // Fills up with color, again and again, and keeps an eye on it
+    // Turns like a beach ball, leans in and hops with every step
     working: {
       still: 0,
       act(_, life) {
-        const level = fillOf(life).level;
-        return { ...ROUND, top: 3, ...lips(1.9, 1.7), faceY: lerp(3, -2.5, level), lookY: lerp(1, -0.8, level), tilt: wave(life, FILL_TIME * 2) * 5, squash: wave(life, FILL_TIME) * 0.025, open: open(life, 2500), fill: 1, rate: 0.12, follow: 0.2 };
+        const hop = Math.abs(Math.sin((life / STEP_TIME) * Math.PI));
+        return { ...eyeOf(3.4, 2.3, 3.8), slant: 1.1, ...lips(2.3, -0.9, 0.9), faceX: 3, faceY: 1, lookX: 0.6, lookY: 0.2, x: 1.5, y: 1 - hop * 2.6, squash: 0.05 - hop * 0.08, tilt: 9 + wave(life, STEP_TIME * 2) * 2, open: open(life, 2500), work: 1, follow: 0.2 };
       },
     },
     // Jumps, and flips over in the air
@@ -101,15 +108,20 @@ function posesOf(marble: MarbleSpec, seed: number): Pack['poses'] {
     // Falls, cracks and loses its color
     error: {
       still: 1300,
-      act: (_, life) => ({ ...eyeOf(3.3, 2, 3.9), slant: -1.7, ...lips(3.2, -3), cheeks: 0, ...roll(-3 + wave(life, 3200) * 0.8), y: 4, faceY: 2, lookY: 0.6, open: open(life), crack: 1, drain: 1, rate: 0.03, follow: 0.2 }),
+      act: (_, life) => ({ ...(marble.eyes?.pupil ? { ...ROUND, eyeWide: 4 } : { ...eyeOf(3.3, 2, 3.9), slant: -1.7 }), ...lips(3.2, -3), cheeks: 0, ...roll(-3 + wave(life, 3200) * 0.8), y: 4, faceY: 2, lookY: 0.6, open: marble.eyes?.pupil ? 1 : open(life), crack: 1, drain: 1, rate: 0.03, follow: 0.2 }),
     },
   };
 }
 
-/** Three colors take turns to rise, each one over the last. `first` is the one at the back, which is full. */
-function fillOf(life: number) {
-  const turns = life / FILL_TIME + 0.3;
-  return { first: Math.floor(turns) % LIQUIDS, level: turns % 1 };
+/** Where the wave through the lights is: 0 is the first light, 1 the last. */
+const lightAt = (life: number) => clamp(((life / THINK_TIME) % 1) * 1.7 - 0.2);
+
+/** One stripe of a ball that turns, from pole to pole. `from` and `to` are where its sides are, in radians from the front. */
+function stripe(from: number, to: number) {
+  const [left, right] = [from, to].map((angle) => Math.sin(clamp(angle, -Math.PI / 2, Math.PI / 2)) * FAR);
+  if (right - left < 0.1) return '';
+  const side = (x: number, isDown: boolean) => `A${n(Math.abs(x))} ${n(FAR)} 0 0 ${x > 0 === isDown ? 1 : 0} 0 ${n(isDown ? FAR : -FAR)}`;
+  return `M0 ${n(-FAR)}${side(right, true)}${side(left, false)}Z`;
 }
 
 /** A circle with waves in its edge. */
@@ -130,7 +142,8 @@ const CIRCLE = outline(0, 0);
 
 export function makeMarble(name: string, marble: MarbleSpec, seed: number): Pack {
   const { count = 2, gap = 8, y: eyeY = -1, size: eyeSize = 1, pupil = 0, iris } = marble.eyes ?? {};
-  const { base, spots, ink } = marble;
+  const { base, spots, ink, lights = '#ffffff' } = marble;
+  const isAlmostWhite = Boolean(marble.lights);
   const mouthY = marble.mouthY ?? 6.5;
   const eyes = (count === 1 ? [0] : [-1, 1]).map((side) => ({ side, key: side > 0 ? 'right' : 'left' }));
   const inkChannels = channels(ink);
@@ -140,11 +153,11 @@ export function makeMarble(name: string, marble: MarbleSpec, seed: number): Pack
     name,
     rest: {
       x: 0, y: 0, tilt: 0, squash: 0, size: 1, faceX: 0, faceY: 0, lookX: 0, lookY: 0, open: 1, uneven: 0, wink: 0, blep: 0, follow: 1, cheeks: 0.6,
-      spin: 0, flip: 0, crack: 0, drain: 0, hear: 0, voice: 0, swirl: 0, fill: 0, spread: 1, ...ROUND, ...lips(3.2, 2.8), rate: 0.07,
+      spin: 0, flip: 0, crack: 0, drain: 0, hear: 0, voice: 0, think: 0, work: 0, spread: 1, ...ROUND, ...lips(3.2, 2.8), rate: 0.07,
     },
     feel: {
       other: [4.2, 0.7], x: [2.2, 0.5], y: [3.9, 0.42], spin: [1.5, 0.62], flip: [1.9, 0.75], crack: [2.4, 0.9], tilt: [2.1, 0.45], squash: [4, 0.42], size: [3.2, 0.5], open: [11, 0.95],
-      faceX: [2.4, 0.62], faceY: [2.6, 0.62], lookX: [4, 0.8], lookY: [4, 0.8], cheeks: [2.4, 1], follow: [3, 1], hear: [2.6, 0.9], voice: [5, 0.7], swirl: [1.7, 1], fill: [2, 1], drain: [1.1, 1], spread: [1.4, 0.5], rate: [1.5, 1],
+      faceX: [2.4, 0.62], faceY: [2.6, 0.62], lookX: [4, 0.8], lookY: [4, 0.8], cheeks: [2.4, 1], follow: [3, 1], hear: [2.6, 0.9], voice: [5, 0.7], think: [2.6, 0.7], work: [2.2, 1], drain: [1.1, 1], spread: [1.4, 0.5], rate: [1.5, 1],
     },
     poses: posesOf(marble, seed),
 
@@ -152,17 +165,17 @@ export function makeMarble(name: string, marble: MarbleSpec, seed: number): Pack
       const line: Attributes = { fill: 'none', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' };
       const stops = (color: string, all: readonly (readonly [offset: number, opacity: number])[]) => all.map(([offset, opacity]): Shape => ['stop', '', { offset, 'stop-color': color, 'stop-opacity': opacity }]);
       const fade = (key: string, color: string, all: readonly (readonly [number, number])[], more: Attributes = {}): Shape => ['radialGradient', '', { id: `${id}${key}`, ...more }, stops(color, all)];
-      const liquid = (key: string, from: string, to: string): Shape => ['linearGradient', '', { id: `${id}${key}`, gradientUnits: 'userSpaceOnUse', x1: -14, y1: -22, x2: 12, y2: 24 }, [['stop', '', { 'stop-color': from }], ['stop', '', { offset: 1, 'stop-color': to }]]];
+      const blend = (key: string, from: string, to: string): Shape => ['linearGradient', '', { id: `${id}${key}`, gradientUnits: 'userSpaceOnUse', x1: -14, y1: -22, x2: 12, y2: 24 }, [['stop', '', { 'stop-color': from }], ['stop', '', { offset: 1, 'stop-color': to }]]];
       const all: Attributes = { r: RADIUS * 1.2 };
       return [
         ['defs', '', {}, [
           // These fall off like a blur, without the cost of one
           ...spots.map((color, i) => fade(`spot${i}`, color, [[0, 1], [0.3, 0.86], [0.55, 0.48], [0.78, 0.15], [1, 0]])),
-          fade('glow', base, [[0.55, 0.75], [0.72, 0.34], [0.86, 0.1], [1, 0]]),
+          fade('glow', isAlmostWhite ? spots[0] : base, [[0.55, 0.75], [0.72, 0.34], [0.86, 0.1], [1, 0]]),
           fade('light', '#fff', [[0, 0.62], [0.45, 0.2], [1, 0]]),
           fade('edge', spots[0], [[0.76, 0], [0.92, 0.3], [1, 0.85]], { cx: 0.43, cy: 0.41, r: 0.6 }),
-          ...[3, 1].map((spot, i) => fade(`arm${i}`, spots[spot], [[0.25, 0], [0.7, 0.75], [1, 0.95]], { gradientUnits: 'userSpaceOnUse', cx: 0, cy: 0, r: RADIUS })),
-          liquid('color0', spots[1], base), liquid('color1', spots[2], spots[0]), liquid('color2', spots[3], spots[1]),
+          fade('lamp', lights, [[0, 1], [0.42, 1], [0.5, 0.5], [1, 0]]),
+          ...times(STRIPES / 2, (i) => blend(`stripe${i}`, [spots[1], base, spots[3], spots[0]][i], [spots[3], spots[0], spots[2], spots[2]][i])),
           ['clipPath', '', { id: `${id}ball` }, [['path', 'ballClip']]],
           ['clipPath', '', { id: `${id}mouth` }, [['path', 'mouthClip']]],
           ...(pupil ? eyes.map(({ key }): Shape => ['clipPath', '', { id: `${id}${key}` }, [['path', `${key}Clip`]]]) : []),
@@ -172,11 +185,11 @@ export function makeMarble(name: string, marble: MarbleSpec, seed: number): Pack
           ['g', '', { 'clip-path': `url(#${id}ball)` }, [
             ['circle', '', { ...all, fill: base }],
             ...spots.map((_, i): Shape => ['circle', `spot${i}`, { r: SPOTS[i][2], fill: `url(#${id}spot${i})` }]),
-            ['g', 'swirl', {}, times(6, (i): Shape => ['path', '', { d: 'M0 0C0-12 10-21 29-19 20-31 2-29 0 0Z', fill: `url(#${id}arm${i % 2})`, transform: `rotate(${i * 60})` }])],
-            ['g', 'liquid', {}, times(LIQUIDS + 2, (i): Shape => ['path', `liquid${i}`, { fill: `url(#${id}color${i % LIQUIDS})`, stroke: '#fff', 'stroke-opacity': 0.6, 'stroke-width': 1.2 }])],
+            ['g', 'stripes', {}, times(STRIPES, (i): Shape => ['path', `stripe${i}`, { fill: `url(#${id}stripe${i % (STRIPES / 2)})` }])],
             ['circle', 'drain', { ...all, fill: '#77748c' }],
-            ['path', 'edge', { fill: `url(#${id}edge)`, opacity: 0.55 }],
+            ['path', 'edge', { fill: `url(#${id}edge)`, opacity: 0.55, ...(isAlmostWhite ? edge(spots[0], 2.4) : {}) }],
             ['ellipse', 'light', { rx: 17, ry: 12, fill: `url(#${id}light)` }],
+            ...times(LIGHTS, (i): Shape => ['circle', `lamp${i}`, { fill: `url(#${id}lamp)` }]),
             ['path', 'crack', { ...line, stroke: ink, 'stroke-width': 1.7, pathLength: 1, d: 'M-5-25L-1.500-19-6.500-14.500-1-10.500-3-7' }],
           ]],
           ['g', 'face', {}, [
@@ -185,7 +198,7 @@ export function makeMarble(name: string, marble: MarbleSpec, seed: number): Pack
               ['path', `${key}Eye`, { 'stroke-width': 1.7, 'stroke-linejoin': 'round' }],
               ...(pupil ? [['g', '', { 'clip-path': `url(#${id}${key})` }, [['g', `${key}Look`, {}, [
                 ...(iris ? [['circle', '', { r: n(pupil * 1.65), fill: iris }] as Shape] : []), ['circle', '', { r: pupil, fill: ink }], ['circle', '', { cx: n(pupil * 0.36), cy: n(-pupil * 0.4), r: n(pupil * 0.36), fill: '#fff' }],
-              ]]]] as Shape] : []),
+              ]], ['path', `${key}Dizzy`, { ...line, stroke: ink, 'stroke-width': 1.05, d: 'M0 0C.5-.8 1.6-.1 1.2.9.7 2-1.200 1.900-1.700.500-2.300-1.400-.700-2.900 1-2.700 3.100-2.400 3.800.200 2.900 2' }]]] as Shape] : []),
               ...(!pupil && !isPale ? [['circle', `${key}Glint`, { fill: '#fff' }], ['circle', `${key}Spark`, { fill: '#fff', opacity: 0.75 }]] as Shape[] : []),
             ]]),
             ['g', 'mouth', {}, [
@@ -237,7 +250,9 @@ export function makeMarble(name: string, marble: MarbleSpec, seed: number): Pack
         return {
           [key]: { transform: `translate(${n(side * gap)} ${n(eyeY)}) scale(${n(eyeSize * (1 + side * v.uneven + wow * 0.1))})` },
           [`${key}Eye`]: { d, fill: color, stroke: color }, [`${key}Clip`]: { d },
-          [`${key}Look`]: { opacity: n(isOpen), transform: `translate(${n(lookX * wide * 0.45)} ${n(middle + lookY * tall * 0.17)})` },
+          // Dizzy after the fall
+          [`${key}Dizzy`]: { opacity: n(clamp(v.crack * 1.5) * isOpen), transform: `translate(0 ${n(middle)}) rotate(${n(side < 0 ? -life / 7 : life / 7)})` },
+          [`${key}Look`]: { opacity: n(isOpen * clamp(1 - v.crack * 1.5)), transform: `translate(${n(lookX * wide * 0.45)} ${n(middle + lookY * tall * 0.17)})` },
           [`${key}Glint`]: { cx: n(1.1 + lookX * 0.6), cy: n(middle - tall * 0.17 + lookY * 0.5), r: n(1.6 * glint) },
           [`${key}Spark`]: { cx: n(-1.2 + lookX * 0.6), cy: n(middle + tall * 0.2 + lookY * 0.5), r: n(0.8 * glint) },
         };
@@ -249,12 +264,6 @@ export function makeMarble(name: string, marble: MarbleSpec, seed: number): Pack
       const mouth = `M${n(-wide)} ${n(v.skew)}Q${n(-half)} ${n(upper + v.cat)} 0 ${n(upper - v.cat)}Q${n(half)} ${n(upper + v.cat)} ${n(wide)} ${n(-v.skew)}Q${n(half)} ${n(lower + v.cat)} 0 ${n(lower - v.cat)}Q${n(-half)} ${n(lower + v.cat)} ${n(-wide)} ${n(v.skew)}Z`;
       const gape = clamp((lower - upper - 2) / 1.4);
 
-      const { first, level } = fillOf(life);
-      const rising = (part: number) => {
-        const surface = (at: number) => n(RADIUS + 3 - part * (RADIUS * 2 + 6) + Math.sin(life / 290 + part * 9 + at) * 2.1);
-        return `M-32 ${surface(0)}Q-20 ${surface(-1.7)}-8 ${surface(0.9)}T16 ${surface(2.2)}T34 ${surface(3)}V40H-32Z`;
-      };
-
       return {
         marble: { transform: `translate(${n(x)} ${n(y)}) rotate(${n(v.tilt + v.flip * 360)}) scale(${n(size / high)} ${n(size * high)})` },
         ballClip: { d: ball }, edge: { d: ball },
@@ -264,14 +273,20 @@ export function makeMarble(name: string, marble: MarbleSpec, seed: number): Pack
           const at = (start + turn * speed) * TAU;
           return [`spot${i}`, { cx: n(Math.cos(at) * far * v.spread + v.gazeX * 4), cy: n(Math.sin(at) * far * v.spread + v.gazeY * 4) }];
         })),
-        // It unwinds on its way out
-        swirl: v.swirl < 0.01 ? { opacity: 0 } : { opacity: n(clamp(v.swirl)), transform: `rotate(${n(phase * 300 - (1 - v.swirl) * 90)}) scale(${n(2 - clamp(v.swirl))})` },
-        ...(v.fill < 0.01 ? { liquid: { opacity: 0 } } : {
-          liquid: { opacity: n(clamp(v.fill) * 0.74) },
-          ...Object.fromEntries(times(LIQUIDS + 2, (i) => [`liquid${i}`, { d: i === first ? 'M-32-32H32V32H-32Z' : i === first + 1 ? rising((1 + level) / 2) : i === first + 2 ? rising(level / 2) : '' }])),
+        ...(v.work < 0.01 ? { stripes: { opacity: 0 } } : {
+          stripes: { opacity: n(clamp(v.work) * 0.86), transform: 'rotate(12)' },
+          ...Object.fromEntries(times(STRIPES, (i) => {
+            const wide = TAU / STRIPES;
+            const middle = ((life / TURN_TIME + i / STRIPES) % 1) * TAU - Math.PI;
+            return [`stripe${i}`, { d: stripe(middle - wide / 2, middle + wide / 2) }];
+          })),
         }),
+        ...Object.fromEntries(times(LIGHTS, (i) => {
+          const near = Math.max(0, 1 - Math.abs(lightAt(life) * (LIGHTS - 1) - i));
+          return [`lamp${i}`, v.think < 0.01 ? { r: 0 } : { cx: n((i - 1) * 10), cy: n(-14 + Math.abs(i - 1) * 2.4 - near * 1.6), r: n(Math.max(0, v.think) * (5.8 + near * 3.4)), opacity: n(0.6 + near * 0.4) }];
+        })),
         drain: { opacity: n(clamp(v.drain) * 0.72) },
-        light: { cx: n(-7 + v.gazeX * 4), cy: n(-14 + v.gazeY * 3), opacity: n(1 - clamp(v.drain) * 0.5) },
+        light: { cx: n(-7 + v.gazeX * 4), cy: n(-14 + v.gazeY * 3), opacity: n(1 - clamp(v.drain) * 0.5 - clamp(v.think) * 0.75) },
         crack: { opacity: n(clamp(v.crack * 4)), 'stroke-dasharray': `${n(clamp(v.crack))} 2` },
         face: { transform: `translate(${n(faceX * away + Math.sin(v.spin * TAU) * 20)} ${n(faceY)}) scale(${n(away * (1 - Math.min(0.22, Math.abs(faceX) * 0.016)))} 1)` },
         cheeks: { opacity: n(clamp(v.cheeks) * 0.75) },

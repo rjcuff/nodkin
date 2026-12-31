@@ -1,5 +1,5 @@
-import { Ghost } from 'boolings/ghosts';
-import { GitHub, Sound } from './controls.tsx';
+import { Ghost } from 'nodkin/ghosts';
+import { GitHub, Sound, Theme } from './controls.tsx';
 import { GITHUB, NAME } from './name.ts';
 import { Link, usePath } from './router.tsx';
 
@@ -16,7 +16,7 @@ export function Nav() {
       <nav aria-label="Pages">
         {PAGES.map(([href, title]) => <Link key={href} href={href} aria-current={path === href ? 'page' : undefined}><span className="lift">{title}</span></Link>)}
       </nav>
-      <div className="tools"><Sound /><GitHub href={GITHUB} /></div>
+      <div className="tools"><Sound /><GitHub href={GITHUB} /><Theme /></div>
     </header>
   );
 }

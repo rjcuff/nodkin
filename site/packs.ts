@@ -1,7 +1,7 @@
-import { GHOSTS, Ghost } from 'boolings/ghosts';
-import type { MarkOptions } from 'boolings/ghosts';
+import { GHOSTS, Ghost } from 'nodkin/ghosts';
+import type { MarkOptions } from 'nodkin/ghosts';
 import type { ComponentType } from 'react';
-import { MARBLES, Marble } from 'boolings/marbles';
+import { MARBLES, Marble } from 'nodkin/marbles';
 
 type Props = Omit<MarkOptions, 'color'> & { name: string; className?: string };
 

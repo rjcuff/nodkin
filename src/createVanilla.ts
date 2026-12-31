@@ -1,3 +1,4 @@
+import { settle } from './edge.ts';
 import { bringToLife } from './engine.ts';
 import { SIZE, readState, rootOf } from './options.ts';
 import type { MarkOptions } from './options.ts';
@@ -29,7 +30,7 @@ export function createVanilla<Extra extends object = object>(pick: (options: Ext
     const root = { xmlns: 'http://www.w3.org/2000/svg', 'xmlns:xlink': 'http://www.w3.org/1999/xlink', ...rootOf(state, options.label), viewBox: '-9 -9 82 82', width: size, height: size };
     const attributes = Object.entries(root).map(([name, value]) => ` ${name}="${escape(String(value))}"`).join('');
     // Older editors only know xlink:href
-    return `<svg${attributes}>${renderInside(pack, state, nextId()).replaceAll(' href="#', ' xlink:href="#')}</svg>`;
+    return `<svg${attributes}>${settle(renderInside(pack, state, nextId())).replaceAll(' href="#', ' xlink:href="#')}</svg>`;
   }
 
   /** Puts a live mark at the end of an element. */

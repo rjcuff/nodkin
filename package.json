@@ -1,15 +1,15 @@
 {
-  "name": "boolings",
+  "name": "nodkin",
   "version": "0.1.0",
   "description": "Tiny animated characters that show what your AI is up to. SVG, no dependencies.",
   "license": "MIT",
   "author": "Ryan Cuff (https://ryancuff.com)",
-  "homepage": "https://github.com/rjcuff/boolings#readme",
+  "homepage": "https://nodkin.dev",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/rjcuff/boolings.git"
+    "url": "git+https://github.com/rjcuff/nodkin.git"
   },
-  "bugs": "https://github.com/rjcuff/boolings/issues",
+  "bugs": "https://github.com/rjcuff/nodkin/issues",
   "keywords": [
     "ai",
     "agent",

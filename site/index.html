@@ -4,6 +4,10 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#000000" />
+    <script>
+      // Before the first paint, so nothing flashes
+      try { document.documentElement.dataset.theme = localStorage.getItem('nodkin-theme') === 'light' ? 'light' : 'dark'; } catch { /* dark */ }
+    </script>
     <title>%TITLE%</title>
     <meta name="description" content="%ABOUT%" />
     <meta property="og:type" content="website" />

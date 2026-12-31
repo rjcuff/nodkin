@@ -1,5 +1,5 @@
-import { STATES } from 'boolings/ghosts';
-import type { MarkState } from 'boolings/ghosts';
+import { STATES } from 'nodkin/ghosts';
+import type { MarkState } from 'nodkin/ghosts';
 import { Flourish, downloaded } from 'flourishes';
 import { useState } from 'react';
 import type { CSSProperties } from 'react';

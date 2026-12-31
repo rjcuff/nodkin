@@ -1,15 +1,22 @@
-# Boolings
+# Nodkin
 
 Tiny animated characters that show what your AI is up to.
 
-![Put a ghost in your machine. A crowd of small ghosts and marbles with faces looks up.](https://raw.githubusercontent.com/rjcuff/boolings/main/site/public/share.png)
+<a href="https://nodkin.dev">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="https://raw.githubusercontent.com/rjcuff/nodkin/main/site/public/share.png">
+    <img src="https://raw.githubusercontent.com/rjcuff/nodkin/main/site/public/nodkin.webp" alt="Ghosts and marbles with faces listen, think, search, work, cheer and get dizzy, one state after the other." width="960">
+  </picture>
+</a>
+
+**[Meet them all](https://nodkin.dev/library)** · [Docs](https://nodkin.dev/docs)
 
 ```sh
-npm install boolings
+npm install nodkin
 ```
 
 ```jsx
-import { Ghost } from 'boolings/ghosts';
+import { Ghost } from 'nodkin/ghosts';
 
 <Ghost name="boo" state={isLoading ? 'thinking' : 'idle'} size={56} />
 ```
@@ -40,7 +47,7 @@ Everything else goes to the `<svg>`.
 
 ```jsx
 import { useChat } from '@ai-sdk/react';
-import { Marble, fromChatStatus } from 'boolings/marbles';
+import { Marble, fromChatStatus } from 'nodkin/marbles';
 
 const { status } = useChat();
 
@@ -50,7 +57,7 @@ const { status } = useChat();
 ## Without React
 
 ```js
-import { createMark } from 'boolings/vanilla';
+import { createMark } from 'nodkin/vanilla';
 
 const boo = createMark(document.body, { name: 'boo', size: 56 });
 boo.set({ state: 'thinking' });
@@ -61,13 +68,14 @@ boo.set({ state: 'thinking' });
 ## Good to know
 
 - In React, every pack has its own import, so you only load the one you use.
+- Pale characters get a thin edge on light pages. They follow the CSS `color-scheme` of your page, so set it to `dark` if your page is dark.
 - In a server component, a character is a still picture. With `interactive`, or in a client component, it moves.
 - They rest while nobody can see them.
 - People who ask their device for less motion get a still picture for every state.
 
 ## Contributing
 
-Draw a character, report a problem or change the code: [CONTRIBUTING.md](https://github.com/rjcuff/boolings/blob/main/CONTRIBUTING.md) says how.
+Draw a character, report a problem or change the code: [CONTRIBUTING.md](https://github.com/rjcuff/nodkin/blob/main/CONTRIBUTING.md) says how.
 
 ## License
 

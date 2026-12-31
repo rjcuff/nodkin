@@ -4,7 +4,7 @@ Thanks for helping. There are three ways.
 
 ## 1. Report a problem
 
-[Open an issue](https://github.com/rjcuff/boolings/issues/new). Say what you did, what happened, and which browser and device you used. A picture or a short video helps a lot.
+[Open an issue](https://github.com/rjcuff/nodkin/issues/new). Say what you did, what happened, and which browser and device you used. A picture or a short video helps a lot.
 
 ## 2. Add a character
 
@@ -27,8 +27,8 @@ For a whole new pack, open an issue with a sketch first. A pack needs its own wa
 For anything bigger than a fix, open an issue first, so you don't build something that can't go in. You need Node 22 or newer.
 
 ```sh
-git clone https://github.com/rjcuff/boolings.git
-cd boolings
+git clone https://github.com/rjcuff/nodkin.git
+cd nodkin
 npm install
 npm run dev     # the site, on localhost:4410
 ```
@@ -52,4 +52,4 @@ A pose only says where everything wants to be. Springs take it there, so a state
 
 ## License
 
-What you send in becomes part of Boolings, under the [MIT license](LICENSE).
+What you send in becomes part of Nodkin, under the [MIT license](LICENSE).

@@ -1,7 +1,7 @@
-import { STATES } from 'boolings/ghosts';
-import type { MarkState } from 'boolings/ghosts';
-import { toSvg } from 'boolings/vanilla';
-import type { GhostName, MarbleName } from 'boolings/vanilla';
+import { STATES } from 'nodkin/ghosts';
+import type { MarkState } from 'nodkin/ghosts';
+import { toSvg } from 'nodkin/vanilla';
+import type { GhostName, MarbleName } from 'nodkin/vanilla';
 import { NAME, capital } from './name.ts';
 import type { SitePack } from './packs.ts';
 

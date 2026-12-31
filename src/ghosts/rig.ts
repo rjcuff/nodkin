@@ -1,5 +1,6 @@
 // One puppet for all ghosts. A ghost is a shape, a face and a costume (see cast.ts).
 // 0, 0 is the middle of the body, and the head is up.
+import { edge, either } from '../edge.ts';
 import { ASLEEP, CROSS, DOT, HAPPY, WIDE, eyeStrokes, mouth } from '../face.ts';
 import { TAU, blink, clamp, easeOut, round as n, shake, times, wave } from '../math.ts';
 import type { Attributes, Pack, Shape, Values } from '../types.ts';
@@ -43,8 +44,12 @@ export type GhostSpec = {
   fangs?: 0 | 1 | 2;
   hasTongue?: boolean;
   isSleepy?: boolean;
+  /** For a body that gets narrow, where arms at the sides would hang in the air: where they start, and where the hands rest */
+  arms?: { from: [left: number, right: number, y: number]; rest: [lx: number, ly: number, rx: number, ry: number] };
   costume?: Costume;
 };
+
+const armsOf = ({ wide, arms }: GhostSpec): NonNullable<GhostSpec['arms']> => arms ?? { from: [4.5 - wide, wide - 4.5, 5], rest: [-wide - 3, 7.5, wide + 3, 7.5] };
 
 const INK = '#1d1433';
 const STARS = 5;
@@ -89,6 +94,7 @@ function posesOf(ghost: GhostSpec, seed: number): Pack['poses'] {
   const { wide } = ghost;
   const lipsY = ghost.mouthY ?? 6;
   const chin = Math.min(lipsY + 7.5, 15);
+  const [restX, restY] = armsOf(ghost).rest;
   const hands = (lx: number, ly: number, rx: number, ry: number): Values => ({ lx, ly, rx, ry });
   /** Floating, a little different for every ghost */
   const float = (life: number, high = 1.7): Values => {
@@ -104,12 +110,12 @@ function posesOf(ghost: GhostSpec, seed: number): Pack['poses'] {
     },
     listening: {
       still: 500,
-      act: (_, life) => ({ ...float(life, 1), ...WIDE, ...mouth(1.5, -1.4, 1.6), ...hands(-wide - 3, 7, wide + 1, -3 + wave(life, 700) * 0.8), tilt: 11 + wave(life, 2200) * 2, faceX: 2, open: open(life), hear: 1 }),
+      act: (_, life) => ({ ...float(life, 1), ...WIDE, ...mouth(1.5, -1.4, 1.6), ...hands(restX, restY, wide + 1, -3 + wave(life, 700) * 0.8), tilt: 11 + wave(life, 2200) * 2, faceX: 2, open: open(life), hear: 1 }),
     },
     thinking: {
       still: 900,
       act: (_, life) => ({
-        ...float(life, 1.3), ...mouth(2.2, 0.3), ...hands(-wide - 2.5, 8, 6 + wave(life, 900) * 0.7, chin + wave(life, 900) * 0.6), tilt: -7 + wave(life, 3000) * 3,
+        ...float(life, 1.3), ...mouth(2.2, 0.3), ...hands(restX, restY, 6 + wave(life, 900) * 0.7, chin + wave(life, 900) * 0.6), tilt: -7 + wave(life, 3000) * 3,
         faceX: 2.6 + wave(life, 3000) * 1.4, faceY: -2.8, uneven: 0.16, open: open(life, 3000), think: 1, follow: 0.3,
       }),
     },
@@ -118,7 +124,7 @@ function posesOf(ghost: GhostSpec, seed: number): Pack['poses'] {
       act(time, life) {
         const side = Math.floor(time / LOOK_TIME) % 2 ? -1 : 1;
         return {
-          ...float(life, 1), ...WIDE, ...mouth(1.9, -0.4, 0.9), ...hands(-wide - 3, 7, side * 8 + 1, 7 + wave(life, LOOK_TIME) * 1.5), x: side * 3.2, tilt: side * 6,
+          ...float(life, 1), ...WIDE, ...mouth(1.9, -0.4, 0.9), ...hands(restX, restY, side * 8 + 1, 7 + wave(life, LOOK_TIME) * 1.5), x: side * 3.2, tilt: side * 6,
           faceX: side * 4.6, faceY: 0.6, open: time % LOOK_TIME < 110 ? 0.1 : 1, lens: 1, zoom: side, follow: 0.15,
         };
       },
@@ -153,9 +159,12 @@ function posesOf(ghost: GhostSpec, seed: number): Pack['poses'] {
 
 export function makeGhost(ghost: GhostSpec, seed: number): Pack {
   const { wide, top, costume = {} } = ghost;
+  const { from: [armLeft, armRight, armY], rest: [lx, ly, rx, ry] } = armsOf(ghost);
   const { count = 2, gap = 7.2, y: eyeY = -6, size: eyeSize = 1, white = 0 } = ghost.eyes ?? {};
   const mouthY = ghost.mouthY ?? 6;
   const ink = ghost.ink ?? INK;
+  // What floats next to it is deeper on a light page. Mew is dark enough as it is
+  const air = either(/^#[0-9a-b]/.test(ghost.light) ? ghost.light : ghost.deep, ghost.light);
   const sides = count === 1 ? [0] : [-1, 1];
   const eyes = sides.map((side) => ({ side, key: side > 0 ? 'right' : 'left' }));
 
@@ -163,7 +172,7 @@ export function makeGhost(ghost: GhostSpec, seed: number): Pack {
     name: ghost.name,
     rest: {
       x: 0, y: 0, tilt: 0, lag: 0, lagY: 0, squash: 0, melt: 0, faceX: 0, faceY: 0, open: 1, uneven: 0, whites: 1, shine: 1, follow: 1, cheeks: 0.55,
-      lx: -wide - 3, ly: 7.5, rx: wide + 3, ry: 7.5, zoom: 0, hear: 0, think: 0, lens: 0, laptop: 0, ...DOT, ...mouth(3.2, 2.6), ...ghost.rest,
+      lx, ly, rx, ry, zoom: 0, hear: 0, think: 0, lens: 0, laptop: 0, ...DOT, ...mouth(3.2, 2.6), ...ghost.rest,
     },
     feel: {
       other: [4.4, 0.66], x: [2.6, 0.5], y: [3.4, 0.4], tilt: [2.3, 0.42], squash: [3.8, 0.3], open: [11, 0.95], shine: [7, 1], cheeks: [2.4, 1], follow: [3, 1],
@@ -195,7 +204,7 @@ export function makeGhost(ghost: GhostSpec, seed: number): Pack {
           ...(costume.shoes ? ['shoeL', 'shoeR'].map((key): Shape => ['g', key, {}, [
             ['path', '', { fill: costume.shoes!, d: 'M-3.600-5H2V-1.500C5-1.400 7 .200 7 2.600H-3.600Z' }], ['path', '', { ...line, stroke: '#fff', 'stroke-width': 1.9, d: 'M-3 3.200H6.500' }],
           ]]) : []),
-          ['use', '', { href: `#${id}outline`, fill: ghost.shade }],
+          ['use', '', { href: `#${id}outline`, fill: ghost.shade, ...edge(ghost.shade) }],
           ['g', '', clip, [['use', '', { href: `#${id}outline`, fill: `url(#${id}fill)`, transform: 'translate(-1.7 -1.5)' }], ...(costume.body ?? [])]],
           ['g', 'face', {}, [
             ['g', 'cheeks', { fill: ghost.cheeks ?? '#ff7eb0' }, [-1, 1].map((side): Shape => ['ellipse', '', { cx: n(side * (count === 1 ? 11.5 : gap + 5.6)), cy: mouthY - 2.4, rx: 2.9, ry: 1.9 }])],
@@ -214,12 +223,13 @@ export function makeGhost(ghost: GhostSpec, seed: number): Pack {
             ['path', '', { d: STAR, fill: '#fff', transform: 'translate(0 -.7)' }], ['rect', '', { x: -17.5, y: 8, width: 35, height: 3, rx: 1.5, fill: '#b3b8ca' }],
           ]],
           ['g', 'lens', {}, [
-            ['path', '', { ...line, stroke: '#ffb52e', 'stroke-width': 3.4, d: 'M0 0V-5' }], ['circle', '', { cy: -12.5, r: 7, fill: '#dff4ff', 'fill-opacity': 0.45, stroke: '#fff', 'stroke-width': 2.6 }],
+            ['path', '', { ...line, stroke: '#ffb52e', 'stroke-width': 3.4, d: 'M0 0V-5' }], ['circle', '', { cy: -12.5, r: 7, fill: 'none', ...edge('#8b90b5', 4.2) }], ['circle', '', { cy: -12.5, r: 7, fill: '#dff4ff', 'fill-opacity': 0.45, stroke: '#fff', 'stroke-width': 2.6 }],
             ['path', '', { ...line, stroke: '#fff', 'stroke-width': 1.5, d: 'M-3.600-14Q-3-16.400-.600-16.600' }],
           ]],
           ...['l', 'r'].flatMap((key): Shape[] => [['path', `${key}Edge`, { ...line, stroke: ghost.shade, 'stroke-width': 8.6 }], ['path', `${key}Arm`, { ...line, stroke: `url(#${id}fill)`, 'stroke-width': 6.6 }]]),
-          ['g', '', { fill: ghost.light }, times(3, (i): Shape => ['circle', `thought${i}`])],
-          ['g', '', { ...line, stroke: ghost.light, 'stroke-width': 2.2 }, times(2, (i): Shape => ['path', `sound${i}`, { d: i ? 'M0-7.500Q6 0 0 7.500' : 'M0-4.500Q3.600 0 0 4.500' }])],
+          // Older browsers skip light-dark() and take the color of the group around it
+          ['g', '', { fill: ghost.light }, [['g', '', { fill: air }, times(3, (i): Shape => ['circle', `thought${i}`])]]],
+          ['g', '', { ...line, stroke: ghost.light, 'stroke-width': 2.2 }, [['g', '', { stroke: air }, times(2, (i): Shape => ['path', `sound${i}`, { d: i ? 'M0-7.500Q6 0 0 7.500' : 'M0-4.500Q3.600 0 0 4.500' }])]]],
         ]],
         ['g', '', { fill: '#ffd84d' }, times(STARS, (i): Shape => ['path', `star${i}`, { d: STAR }])],
       ];
@@ -251,7 +261,9 @@ export function makeGhost(ghost: GhostSpec, seed: number): Pack {
 
       const lips = `M${n(-v.mouthWide)} 0Q0 ${n(v.upper - wow * 2)} ${n(v.mouthWide)} 0Q0 ${n(v.lower + wow * 7)} ${n(-v.mouthWide)} 0Z`;
       const arm = (key: string, side: number, handX: number, handY: number) => {
-        const [fromX, fromY] = [side * (wide - 4.5), 5];
+        // The shoulder goes along when the hand reaches out, so an arm never lies across the whole body
+        const shoulder = side < 0 ? armLeft : armRight;
+        const [fromX, fromY] = [side * clamp(side * handX * 0.8, side * shoulder, Math.max(side * shoulder, wide - 4.5)), armY];
         const [toX, toY] = [mix(handX, side * (wide + 6), wow), mix(handY, -10, wow)];
         const [bendX, bendY] = [(fromX + toX) / 2 + side * 1.5, (fromY + toY) / 2 + 1.5];
         // The dark edge is only around the hand. The arm itself melts into the body

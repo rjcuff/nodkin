@@ -1,10 +1,11 @@
+import { edge } from '../edge.ts';
 import { WIDE, mouth } from '../face.ts';
-import type { Pack, Shape } from '../types.ts';
+import type { Attributes, Pack, Shape } from '../types.ts';
 import { makeGhost } from './rig.ts';
 import type { GhostSpec } from './rig.ts';
 
 const both = (make: (side: number) => Shape): Shape[] => [-1, 1].map((side): Shape => ['g', '', { transform: `scale(${side} 1)` }, [make(side)]]);
-const path = (d: string, fill: string): Shape => ['path', '', { d, fill }];
+const path = (d: string, fill: string, more: Attributes = {}): Shape => ['path', '', { d, fill, ...more }];
 const line = (d: string, stroke: string, width: number): Shape => ['path', '', { d, stroke, fill: 'none', 'stroke-width': width, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }];
 
 const CAST = {
@@ -23,13 +24,13 @@ const CAST = {
   nod: {
     light: '#c3d8ff', deep: '#6f97ff', shade: '#4868e2', wide: 19, hem: 19, top: -18, bottom: 18, waves: 3, eyes: { gap: 7.2, y: 1 }, mouthY: 9.5, isSleepy: true, rest: mouth(1.5, -1.2, 1.5),
     costume: {
-      dangle: { at: [15, -6], shapes: [path('M7-8C16-9 23-3 23 6L18.500 7C17 2 13 0 8 0Z', '#3346c4'), ['circle', '', { cx: 21, cy: 9.500, r: 4.300, fill: '#fff' }]] },
-      front: [path('M-15.500 6C-15-9 3-14 12-8 17-4 16 2 14.500 6Z', '#3d53dd'), ['rect', '', { x: -17.500, y: 3, width: 34, height: 6.400, rx: 3.200, fill: '#fff' }]],
+      dangle: { at: [15, -6], shapes: [path('M7-8C16-9 23-3 23 6L18.500 7C17 2 13 0 8 0Z', '#3346c4'), ['circle', '', { cx: 21, cy: 9.500, r: 4.300, fill: '#fff', ...edge('#8fa6ee', 1.2) }]] },
+      front: [path('M-15.500 6C-15-9 3-14 12-8 17-4 16 2 14.500 6Z', '#3d53dd'), ['rect', '', { x: -17.500, y: 3, width: 34, height: 6.400, rx: 3.200, fill: '#fff', ...edge('#8fa6ee', 1.2) }]],
     },
   },
   imp: {
     light: '#ffb3a1', deep: '#ff4b5c', shade: '#c9213f', cheeks: '#ffd0a0', wide: 18.5, hem: 18, top: -21, bottom: 18, waves: 5, eyes: { gap: 7, y: -3 }, mouthY: 7.5, fangs: 2, rest: mouth(4.8, 2.4, 3.4),
-    costume: { back: both(() => path('M4 6C10 5 13 1 13.500-8.500 13.600-10.500 16-10.800 16.800-9 20-2 18.500 6 12 12Z', '#fff0d2')) },
+    costume: { back: both(() => path('M4 6C10 5 13 1 13.500-8.500 13.600-10.500 16-10.800 16.800-9 20-2 18.500 6 12 12Z', '#fff0d2', edge('#dca566', 1.4))) },
   },
   ogle: {
     light: '#c4f3ff', deep: '#3db9f5', shade: '#1787cc', wide: 17, hem: 17.5, top: -27, bottom: 18, waves: 3, eyes: { count: 1, y: -9, size: 1.16, white: 9.6 }, mouthY: 6.5, rest: mouth(3.4, 2.8),
@@ -37,7 +38,7 @@ const CAST = {
   },
   posy: {
     light: '#ffe2f1', deep: '#ff8fc6', shade: '#e2589b', cheeks: '#ff4f94', wide: 18.5, hem: 21.5, top: -21, bottom: 17, waves: 5, eyes: { gap: 7, y: -2 }, mouthY: 7.5, rest: mouth(2.6, 2.4),
-    costume: { front: [['g', '', { transform: 'translate(10.500 4)' }, [...[0, 72, 144, 216, 288].map((turn): Shape => ['circle', '', { cy: -4.400, r: 3.700, fill: '#fff', transform: `rotate(${turn})` }]), ['circle', '', { r: 3.200, fill: '#ffc83d' }]]]] },
+    costume: { front: [['g', '', { transform: 'translate(10.500 4)' }, [...[edge('#ee8fbe', 2), {}].flatMap((more) => [0, 72, 144, 216, 288].map((turn): Shape => ['circle', '', { cy: -4.400, r: 3.700, fill: '#fff', transform: `rotate(${turn})`, ...more }])), ['circle', '', { r: 3.200, fill: '#ffc83d' }]]]] },
   },
   echo: {
     light: '#ffe6b0', deep: '#ffab3d', shade: '#e07d14', wide: 18, hem: 18, top: -21, bottom: 18, waves: 3, eyes: { gap: 6.8, y: -2 }, mouthY: 7.5, rest: mouth(3.8, 0.6, 5.4),
@@ -45,6 +46,7 @@ const CAST = {
   },
   mew: {
     light: '#8577e0', deep: '#4a3aa8', shade: '#2f2280', ink: '#ffe27a', cheeks: '#ff7eb0', wide: 18.5, hem: -10, top: -20, bottom: 25, waves: 0, eyes: { gap: 7.4, y: -2, size: 1.05 }, mouthY: 6.5, fangs: 1, rest: { ...mouth(2.6, 1.8), shine: 0 },
+    arms: { from: [-10.5, 6, 9], rest: [-10.5, 15, 2.5, 15] },
     costume: {
       back: both(() => ['g', '', {}, [path('M4 4 14.500-8.300Q17.500-11 18-7L19 14Z', '#4a3aa8'), path('M9.500 3 14.800-4Q16-5 16 -3L16.500 9Z', '#ff8fc0')]]),
       face: both(() => line('M14.500 4.500 21 3M14.500 7.500 21 8.500', '#b9aeff', 1.2)),

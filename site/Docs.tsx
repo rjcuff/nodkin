@@ -1,6 +1,6 @@
-import { Ghost, STATES, fromChatStatus } from 'boolings/ghosts';
-import type { ChatStatus, GhostName, MarkState } from 'boolings/ghosts';
-import { Marble } from 'boolings/marbles';
+import { Ghost, STATES, fromChatStatus } from 'nodkin/ghosts';
+import type { ChatStatus, GhostName, MarkState } from 'nodkin/ghosts';
+import { Marble } from 'nodkin/marbles';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { Code } from './Code.tsx';

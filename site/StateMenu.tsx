@@ -1,5 +1,5 @@
-import { STATES } from 'boolings/ghosts';
-import type { MarkState } from 'boolings/ghosts';
+import { STATES } from 'nodkin/ghosts';
+import type { MarkState } from 'nodkin/ghosts';
 import { expanded, playSound, useFlourish } from 'flourishes';
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import type { KeyboardEvent, MouseEvent } from 'react';
