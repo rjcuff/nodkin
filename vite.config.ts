@@ -11,7 +11,7 @@ const words = { name: 'words', transformIndexHtml: (html: string) => html.replac
 export default defineConfig({
   root: 'site',
   plugins: [react(), words],
-  resolve: { alias: [{ find: /^nodkin\/(ghosts|marbles)$/, replacement: path('./src/react/') + '$1.tsx' }, { find: /^nodkin\/vanilla$/, replacement: path('./src/vanilla.ts') }, { find: /^nodkin$/, replacement: path('./src/index.tsx') }] },
+  resolve: { alias: [{ find: /^nodkin\/(ghosts|marbles|cats|clouds)$/, replacement: path('./src/react/') + '$1.tsx' }, { find: /^nodkin\/vanilla$/, replacement: path('./src/vanilla.ts') }, { find: /^nodkin$/, replacement: path('./src/index.tsx') }] },
   build: { outDir: '../site-dist', emptyOutDir: true },
   server: { port: 4410, strictPort: true },
   preview: { port: 4410, strictPort: true },

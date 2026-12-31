@@ -10,7 +10,7 @@ Thanks for helping. There are three ways.
 
 A new character for a pack that is already there is a few lines, because the pack knows how to move it.
 
-1. Open `src/ghosts/cast.ts` or `src/marbles/cast.ts` and copy one that is close to yours.
+1. Open `cast.ts` of the pack, like `src/cats/cast.ts`, and copy one that is close to yours.
 2. Give it a short name that no other character has, its own colors, and its own face.
 3. Look at it in the Library, in all seven states.
 
@@ -35,7 +35,7 @@ npm run dev     # the site, on localhost:4410
 
 | Folder | What is in it |
 | --- | --- |
-| `src/ghosts/`, `src/marbles/` | The packs: `cast.ts` is who they are, `rig.ts` is how they look and move |
+| `src/cats/`, `src/clouds/`, `src/ghosts/`, `src/marbles/` | The packs: `cast.ts` is who they are, `rig.ts` is how they look and move |
 | `src/engine.ts` | The springs that move everything |
 | `src/react/`, `src/server/`, `src/vanilla.ts` | What people import |
 | `site/` | The website |

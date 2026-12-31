@@ -170,6 +170,7 @@ export function makeGhost(ghost: GhostSpec, seed: number): Pack {
 
   return {
     name: ghost.name,
+    color: ghost.deep,
     rest: {
       x: 0, y: 0, tilt: 0, lag: 0, lagY: 0, squash: 0, melt: 0, faceX: 0, faceY: 0, open: 1, uneven: 0, whites: 1, shine: 1, follow: 1, cheeks: 0.55,
       lx, ly, rx, ry, zoom: 0, hear: 0, think: 0, lens: 0, laptop: 0, ...DOT, ...mouth(3.2, 2.6), ...ghost.rest,

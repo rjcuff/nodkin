@@ -22,6 +22,45 @@ export function useLate<Value>(value: Value, delay: number) {
   return late;
 }
 
+const MENU_CLOSE_TIME = 130; // ms, the same as in menus.css
+
+/** Opens and closes something that floats: a press outside, Escape or leaving it with Tab closes it. */
+export function useMenu(onChange?: (isOpen: boolean) => void) {
+  const [status, setStatus] = useState<'closed' | 'open' | 'closing'>('closed');
+  const box = useRef<HTMLDivElement>(null);
+  const { play, stop } = useSteps();
+  const isOpen = status === 'open';
+  const open = () => { stop(); setStatus('open'); onChange?.(true); };
+  const close = () => {
+    if (!isOpen) return;
+    setStatus('closing');
+    onChange?.(false);
+    play([[MENU_CLOSE_TIME, () => setStatus('closed')]]);
+  };
+  useEffect(() => {
+    if (!isOpen) return undefined;
+    const press = (event: PointerEvent) => { if (!box.current?.contains(event.target as Node)) close(); };
+    addEventListener('pointerdown', press);
+    return () => removeEventListener('pointerdown', press);
+  });
+  return { status, isOpen, open, close, box };
+}
+
+export const wantsLessMotion = (): boolean => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/** Is it on the screen? Stays true once it was. */
+export function useSeen<Part extends Element>(share = 0.25) {
+  const part = useRef<Part>(null);
+  const [isSeen, setIsSeen] = useState(false);
+  useEffect(() => {
+    if (!part.current) return undefined;
+    const watcher = new IntersectionObserver((entries) => { if (entries.some((entry) => entry.isIntersecting)) { setIsSeen(true); watcher.disconnect(); } }, { threshold: share });
+    watcher.observe(part.current);
+    return () => watcher.disconnect();
+  }, [share]);
+  return [part, isSeen] as const;
+}
+
 export type CopyResult = 'done' | 'failed' | null;
 
 export function useCopy() {
@@ -35,17 +74,6 @@ export function useCopy() {
     return next === 'done';
   }, [play]);
   return { result, copy };
-}
-
-/** On a phone the rail is a row that scrolls sideways. This keeps the chosen one in view. */
-export function useRail(chosen: string) {
-  const rail = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const row = rail.current;
-    const one = row?.querySelector<HTMLElement>('[aria-pressed="true"], [aria-current="true"]');
-    if (row && one) row.scrollTo({ left: one.offsetLeft - (row.clientWidth - one.offsetWidth) / 2, behavior: 'smooth' });
-  }, [chosen]);
-  return rail;
 }
 
 /** The section you are reading: the last one whose top is in the upper third of the screen. */

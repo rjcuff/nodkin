@@ -5,9 +5,13 @@ import type { CSSProperties } from 'react';
 import { Copy } from './controls.tsx';
 import { useSteps } from './hooks.ts';
 import { ABOUT, INSTALL } from './name.ts';
+import { PACKS } from './packs.ts';
 
-const STAR_TIME = 2600; // ms before the ghost in the headline does something else
+const STAR_TIME = 2600; // ms before the one in the headline does something else
 const STAR_STATES: MarkState[] = ['idle', 'thinking', 'searching', 'working', 'done'];
+/** Everyone who can take the place in the headline. */
+const EVERYONE = PACKS.flatMap((pack) => pack.names.map((name) => ({ pack, name })));
+const FIRST = EVERYONE.find(({ name }) => name === 'boo')!;
 const CROWD_TIME = 1700; // ms between two changes in the crowd
 const CHEER_STEP = 45; // ms until the next one joins in
 
@@ -28,6 +32,7 @@ const other = <Value,>(values: readonly Value[], now: Value) => {
 
 export function Hero() {
   const [turn, setTurn] = useState(0);
+  const [{ pack, name }, setStar] = useState(FIRST);
   const [states, setStates] = useState<MarkState[]>(() => CROWD.map((_, i) => statesFor(i)[(i * 3) % statesFor(i).length]));
 
   const { play } = useSteps();
@@ -52,7 +57,7 @@ export function Hero() {
   return (
     <section className="hero">
       <div className="pitch">
-        <h1>Put a <span className="star"><Ghost className="mark" name="boo" state={STAR_STATES[turn % STAR_STATES.length]} size="100%" interactive label="ghost" /></span> in&nbsp;your&nbsp;machine.</h1>
+        <h1>Put a <button type="button" className="star" aria-label={pack.tag.toLowerCase()} onClick={() => setStar((now) => other(EVERYONE, now))}><pack.Mark key={name} className="mark" name={name} state={STAR_STATES[turn % STAR_STATES.length]} size="100%" interactive label="" /></button> in&nbsp;your&nbsp;machine.</h1>
         <p>{ABOUT}</p>
         <Copy text={INSTALL} onCopy={cheer}>{INSTALL}</Copy>
       </div>

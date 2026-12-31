@@ -2,11 +2,15 @@ import '@fontsource-variable/fredoka';
 import '@fontsource-variable/geist-mono';
 import './styles.css';
 import './pages.css';
+import './menus.css';
+import './window.css';
+import './footer.css';
 import { getMuted, playSound } from 'flourishes';
 import { StrictMode, useEffect, useRef } from 'react';
 import type { PointerEvent } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Docs } from './Docs.tsx';
+import { Footer } from './Footer.tsx';
 import { Hero } from './Hero.tsx';
 import { Library } from './Library.tsx';
 import { Nav } from './Nav.tsx';
@@ -40,7 +44,7 @@ function App() {
     // So a screen reader and the Tab key continue on the new page
     main.current?.focus({ preventScroll: true });
   }, [path, title]);
-  return <div onPointerDown={pop}><Nav /><main ref={main} tabIndex={-1}><Page /></main></div>;
+  return <div onPointerDown={pop}><Nav /><main ref={main} tabIndex={-1}><Page /></main>{path in PAGES && <Footer key={path} />}</div>;
 }
 
 createRoot(document.getElementById('root')!).render(<StrictMode><App /></StrictMode>);

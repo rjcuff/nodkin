@@ -1,10 +1,13 @@
+import { Cat } from 'nodkin/cats';
+import { Cloud } from 'nodkin/clouds';
 import { Ghost, STATES, fromChatStatus } from 'nodkin/ghosts';
 import type { ChatStatus, GhostName, MarkState } from 'nodkin/ghosts';
 import { Marble } from 'nodkin/marbles';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { Code } from './Code.tsx';
-import { useRail, useSection, useSteps } from './hooks.ts';
+import { Contents } from './Contents.tsx';
+import { useSection, useSteps } from './hooks.ts';
 import { INSTALL, NAME, capital } from './name.ts';
 import { COUNT, PACKS } from './packs.ts';
 import { Link } from './router.tsx';
@@ -41,7 +44,7 @@ const PROPS: [name: string, type: string, fallback: string, what: string][] = [
 const CHAT: [ms: number, status: ChatStatus][] = [[0, 'submitted'], [2200, 'streaming'], [5200, 'ready']];
 
 function Lineup() {
-  const [{ pack, name }, setPicked] = useState({ pack: PACKS[0], name: 'hazel' });
+  const [{ pack, name }, setPicked] = useState({ pack: PACKS[0], name: PACKS[0].names[0] });
   const [state, setState] = useState<MarkState>('thinking');
   return (
     <div className="lineup">
@@ -77,22 +80,14 @@ const Section = ({ id, title, children }: { id: string; title: string; children:
 
 export function Docs() {
   const section = useSection(SECTIONS);
-  const rail = useRail(section);
   return (
-    <div className="page">
+    <div className="page docs">
       <div className="intro">
         <h1>Docs</h1>
         <p className="facts"><span>{COUNT} characters</span><span>{STATES.length} states</span><span>zero dependencies</span></p>
         <p>Animated SVG characters for React that show what your AI is doing. You set the state, and they move there by themselves. See them all in the <Link className="link" href="/library">library</Link>.</p>
       </div>
-      <nav className="rail" ref={rail} aria-label="On this page">
-        {CONTENTS.map(([title, links]) => (
-          <div key={title}>
-            <p>{title}</p>
-            {links.map(([id, text]) => <a key={id} href={`#${id}`} aria-current={id === section ? 'true' : undefined}>{text}</a>)}
-          </div>
-        ))}
-      </nav>
+      <Contents contents={CONTENTS} section={section} />
       <div className="parts">
         <Lineup />
         <Section id="install" title="Installation">
@@ -121,8 +116,8 @@ export function Docs() {
         </Section>
         <Section id="touch" title="Interactions">
           <p>With <code>interactive</code>, the eyes follow the pointer. Press a character and it squashes.</p>
-          <div className="demo"><Ghost className="mark" name="imp" size={112} interactive label="" /><Marble className="mark" name="lagoon" size={112} interactive label="" /></div>
-          <Code label="Interactions">{'<Ghost name="imp" size={112} interactive />\n<Marble name="lagoon" size={112} interactive />'}</Code>
+          <div className="demo"><Cat className="mark" name="miso" size={112} interactive label="" /><Cloud className="mark" name="sunny" size={112} interactive label="" /><Ghost className="mark" name="imp" size={112} interactive label="" /><Marble className="mark" name="lagoon" size={112} interactive label="" /></div>
+          <Code label="Interactions">{'<Cat name="miso" size={112} interactive />\n<Cloud name="sunny" size={112} interactive />\n<Ghost name="imp" size={112} interactive />\n<Marble name="lagoon" size={112} interactive />'}</Code>
         </Section>
         <Section id="server" title="Server components">
           <p>In a server component, a character is a still picture. Add <code>interactive</code>, or use it in a client component, and it moves.</p>
@@ -137,7 +132,7 @@ export function Docs() {
           <p>People who ask their device for less motion get a still picture for every state.</p>
         </Section>
         <Section id="imports" title="Imports">
-          <Code label="Imports">{`import { Ghost, GHOSTS, STATES, fromChatStatus } from "${FROM}";\nimport type { GhostName, GhostProps, MarkState } from "${FROM}";\n\nimport { Marble, MARBLES } from "${NAME}/marbles";`}</Code>
+          <Code label="Imports">{`import { Ghost, GHOSTS, STATES, fromChatStatus } from "${FROM}";\nimport type { GhostName, GhostProps, MarkState } from "${FROM}";\n\nimport { Marble, MARBLES } from "${NAME}/marbles";\nimport { Cat, CATS } from "${NAME}/cats";\nimport { Cloud, CLOUDS } from "${NAME}/clouds";`}</Code>
           <p>Every pack works the same way. <code>GHOSTS</code> and <code>STATES</code> are lists of all the names, handy for a picker.</p>
         </Section>
       </div>

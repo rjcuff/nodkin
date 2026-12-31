@@ -1,12 +1,14 @@
 import { STATES } from 'nodkin/ghosts';
 import type { MarkState } from 'nodkin/ghosts';
 import { toSvg } from 'nodkin/vanilla';
-import type { GhostName, MarbleName } from 'nodkin/vanilla';
+import type { CatName, CloudName, GhostName, MarbleName } from 'nodkin/vanilla';
 import { NAME, capital } from './name.ts';
 import type { SitePack } from './packs.ts';
 
-const fileOf = (name: string, state: MarkState) => `${name}-${state}.svg`;
-const drawingOf = (name: string, state: MarkState) => toSvg({ name: name as GhostName | MarbleName, state, size: 328, label: `${capital(name)}, ${state}` });
+const PNG_SIZE = 1024; // px
+const fileOf = (name: string, state: MarkState, kind = 'svg') => `${name}-${state}.${kind}`;
+/** A still picture as text. */
+export const drawingOf = (name: string, state: MarkState, size = 328): string => toSvg({ name: name as CatName | CloudName | GhostName | MarbleName, state, size, label: `${capital(name)}, ${state}` });
 
 const CRC = Array.from({ length: 256 }, (_, byte) => {
   let value = byte;
@@ -44,4 +46,18 @@ function save(blob: Blob, name: string) {
 }
 
 export const saveOne = (name: string, state: MarkState) => save(new Blob([drawingOf(name, state)], { type: 'image/svg+xml' }), fileOf(name, state));
+/** The same picture without a background. */
+export async function savePng(name: string, state: MarkState): Promise<void> {
+  const image = new Image();
+  await new Promise((done, fail) => {
+    image.onload = done;
+    image.onerror = () => fail(new Error('The browser could not draw this SVG'));
+    image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(drawingOf(name, state, PNG_SIZE))}`;
+  });
+  const canvas = Object.assign(document.createElement('canvas'), { width: PNG_SIZE, height: PNG_SIZE });
+  canvas.getContext('2d')?.drawImage(image, 0, 0, PNG_SIZE, PNG_SIZE);
+  const blob = await new Promise<Blob | null>((done) => canvas.toBlob(done, 'image/png'));
+  if (!blob) throw new Error('The browser could not make a PNG');
+  save(blob, fileOf(name, state, 'png'));
+}
 export const savePack = (pack: SitePack) => save(zip(pack.names.flatMap((name) => STATES.map((state) => ({ name: fileOf(name, state), text: drawingOf(name, state) })))), `${NAME}-${pack.id}.zip`);

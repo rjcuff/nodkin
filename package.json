@@ -1,6 +1,6 @@
 {
   "name": "nodkin",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Tiny animated characters that show what your AI is up to. SVG, no dependencies.",
   "license": "MIT",
   "author": "Ryan Cuff (https://ryancuff.com)",
@@ -33,6 +33,16 @@
       "types": "./dist/index.d.ts",
       "react-server": "./dist/server.js",
       "default": "./dist/index.js"
+    },
+    "./cats": {
+      "types": "./dist/react/cats.d.ts",
+      "react-server": "./dist/server/cats.js",
+      "default": "./dist/react/cats.js"
+    },
+    "./clouds": {
+      "types": "./dist/react/clouds.d.ts",
+      "react-server": "./dist/server/clouds.js",
+      "default": "./dist/react/clouds.js"
     },
     "./ghosts": {
       "types": "./dist/react/ghosts.d.ts",

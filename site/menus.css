@@ -1,0 +1,57 @@
+/* Everything that opens over the page. It grows out of what you pressed, and leaves faster than it came */
+.pick { display: flex; align-items: center; gap: 10px; color: var(--soft); }
+.menu { position: relative; }
+.menu .small { display: flex; align-items: center; gap: 6px; height: 44px; padding: 0 12px 0 18px; color: var(--text); font-size: 1rem; }
+.menu .stack { justify-items: start; }
+.menu [aria-expanded='true'] { background: var(--hover); }
+.menu ul { overflow: hidden auto; scrollbar-width: none; position: absolute; z-index: 3; top: calc(100% + 8px); left: 0; width: 212px; padding: 6px; border-radius: 24px; background: var(--raised); list-style: none; transform-origin: 24% -8px; animation: open 0.42s var(--spring); }
+.menu [data-above='true'] { top: auto; bottom: calc(100% + 8px); transform-origin: 24% calc(100% + 8px); }
+.menu [data-instant='true'], .menu [data-instant='true'] li { animation: none; }
+.menu [data-closing='true'] { opacity: 0; scale: 0.96; pointer-events: none; transition: opacity 0.13s, scale 0.13s; }
+/* One soft shape that slides to where you are */
+.menu ul::before { content: ''; position: absolute; inset: 6px 6px auto; height: 44px; border-radius: 18px; background: var(--chosen); translate: 0 calc(var(--at) * 44px); transition: translate 0.28s var(--ease); }
+.menu li { position: relative; display: flex; align-items: center; gap: 12px; height: 44px; padding: 0 14px 0 8px; border-radius: 18px; cursor: pointer; transition: color 0.15s, scale 0.3s var(--ease); animation: item 0.34s var(--ease) backwards; }
+.menu li:nth-child(2) { animation-delay: 18ms; } .menu li:nth-child(3) { animation-delay: 36ms; } .menu li:nth-child(4) { animation-delay: 54ms; }
+.menu li:nth-child(5) { animation-delay: 72ms; } .menu li:nth-child(6) { animation-delay: 90ms; } .menu li:nth-child(7) { animation-delay: 108ms; }
+.menu :is([data-active='true'], [aria-selected='true']) { color: var(--text); }
+.menu li:active { scale: 0.97; }
+.menu .face { transition: scale 0.35s var(--spring); pointer-events: none; }
+.menu [data-active='true'] .face { scale: 1.14; }
+@keyframes open { from { opacity: 0; scale: 0.88; } 30% { opacity: 1; } }
+@keyframes item { from { opacity: 0; translate: 0 -6px; } }
+
+.here { display: none; }
+
+@media (max-width: 860px) {
+  /* Both rails become a bar at the bottom, where your thumb is */
+  .page > .contents, .library > .rail { position: fixed; top: auto; z-index: 3; inset: auto 12px max(12px, env(safe-area-inset-bottom)); max-width: 420px; margin: 0 auto; padding: 0; }
+  .library .rail, .here { animation: up 0.7s var(--spring) 0.25s backwards; }
+  @keyframes up { from { translate: 0 160%; } }
+
+  .library > .rail { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); justify-items: stretch; padding: 5px; border-radius: 28px; background: var(--raised); }
+  .library .rail p { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .library .rail button { position: relative; display: grid; place-items: center; height: 50px; border-radius: 23px; color: var(--text); font-weight: 500; }
+  .library .rail .face { display: block; transition: translate 0.45s var(--spring), scale 0.45s var(--spring); pointer-events: none; }
+  .library .rail [aria-pressed='true'] .face { translate: 0 -5px; scale: 1.24; }
+  .library .rail button:active .face { scale: 1.1 0.86; transition-duration: 0.1s; }
+  .library .rail .what { position: absolute; bottom: calc(100% + 12px); left: 50%; padding: 3px 13px; border-radius: 99px; background: var(--text); color: var(--page); font-size: 0.9375rem; opacity: 0; translate: -50% 12px; scale: 0.8; transition: opacity 0.12s, translate 0.45s var(--spring), scale 0.45s var(--spring); pointer-events: none; }
+  .library .rail [aria-pressed='true'] .what { opacity: 1; translate: -50% 0; scale: 1; }
+
+  /* The page fades out under the bar */
+  .page::after { content: ''; position: fixed; z-index: 2; inset: auto 0 0; height: 116px; background: linear-gradient(to top, var(--page) 24%, transparent); pointer-events: none; }
+  .contents { display: grid; justify-items: center; pointer-events: none; }
+  .here { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-width: 212px; height: 50px; padding: 0 16px 0 22px; border-radius: 99px; background: var(--raised); color: var(--text); font-size: 1rem; font-weight: 500; pointer-events: auto; transition: scale 0.3s var(--ease), background-color 0.15s; }
+  .here:active { scale: 0.96; }
+  .here .icon, .here svg { rotate: 180deg; }
+  .now { animation: now 0.4s var(--spring); }
+  @keyframes now { from { opacity: 0; translate: 0 9px; } }
+  .contents .rail { position: absolute; bottom: calc(100% + 8px); display: grid; grid-template-columns: 1fr 1fr; gap: 18px 12px; width: 100%; max-height: calc(100dvh - 90px); overflow-y: auto; overscroll-behavior: contain; padding: 20px 14px 14px; border-radius: 28px; background: var(--raised); font-size: 1rem; pointer-events: auto; transform-origin: 50% calc(100% + 30px); animation: open 0.46s var(--spring); }
+  .contents[data-status='closed'] .rail { display: none; }
+  .contents[data-status='closing'] .rail { opacity: 0; scale: 0.96; pointer-events: none; transition: opacity 0.13s, scale 0.13s; }
+  .contents .rail div { align-content: start; margin: 0; animation: rise-in 0.4s var(--ease) var(--late) backwards; }
+  @keyframes rise-in { from { opacity: 0; translate: 0 12px; } }
+  .contents .rail p { margin: 0 0 4px; padding: 0 10px; color: var(--soft); font-size: 0.875rem; font-weight: 400; }
+  .contents .rail a { width: 100%; padding: 9px 10px; border-radius: 14px; color: var(--text); }
+  .contents .rail [aria-current] { background: var(--chosen); }
+  .contents .rail a:active { background: var(--pressed); }
+}

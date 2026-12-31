@@ -25,6 +25,8 @@ Change `state`, and they move there by themselves. They never jump.
 
 ## What is in it
 
+- **12 cats**: toast, miso, mochi, tux, latte, earl, taffy, luna, patch, pickle, crouton and cosmo
+- **12 clouds**: puff, sunny, grumble, dusky, frosty, floss, drizzle, sundae, cinder, sprout, baa and ace
 - **12 ghosts**: boo, hazel, wisp, nod, imp, ogle, posy, echo, mew, baron, gulp and linen
 - **12 marbles**, made of color: sol, dusk, lagoon, peach, aurora, ultra, ember, lime, berry, nova, pearl and melon
 - **7 states**: idle, listening, thinking, searching, working, done and error. Every pack acts them out in its own way
@@ -35,7 +37,7 @@ It is all SVG, so they are sharp at every size. For React 18 and newer, or plain
 
 | Prop | Default | What it does |
 | --- | --- | --- |
-| `name` | `"boo"`, `"sol"` | Who you want |
+| `name` | `"toast"`, `"boo"`, `"sol"` | Who you want |
 | `state` | `"idle"` | What your AI is doing |
 | `size` | `24` | Pixels, or any CSS length |
 | `interactive` | `false` | The eyes follow the pointer, and a press squashes it |

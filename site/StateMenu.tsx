@@ -2,13 +2,13 @@ import { STATES } from 'nodkin/ghosts';
 import type { MarkState } from 'nodkin/ghosts';
 import { expanded, playSound, useFlourish } from 'flourishes';
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
-import type { KeyboardEvent, MouseEvent } from 'react';
-import { useSteps } from './hooks.ts';
+import type { CSSProperties, KeyboardEvent, MouseEvent } from 'react';
+import { useMenu } from './hooks.ts';
 import { capital } from './name.ts';
 import type { SitePack } from './packs.ts';
 
-const CLOSE_TIME = 130; // ms, the same as in pages.css
 const EDGE = 12; // px between the list and the end of the screen
+const GAP = 8; // px between the button and the list
 const LAST = STATES.length - 1;
 const chevron = { ...expanded, color: 'currentColor' };
 
@@ -17,30 +17,19 @@ type Props = { who: string; pack: SitePack; name: string; state: MarkState; onCh
 /** Picks a state. In the list, the character acts out every one of them. */
 export function StateMenu({ who, pack, name, state, onChange }: Props) {
   const id = useId();
-  const [status, setStatus] = useState<'closed' | 'open' | 'closing'>('closed');
   const [active, setActive] = useState(0);
   const [isAbove, setIsAbove] = useState(false);
   const [isByKey, setIsByKey] = useState(false);
-  const box = useRef<HTMLDivElement>(null);
   const list = useRef<HTMLUListElement>(null);
   const [icon, player] = useFlourish(chevron, { size: 20, sound: false });
-  const { play, stop } = useSteps();
-  const isOpen = status === 'open';
+  const { status, isOpen, open: show, close, box } = useMenu((isNow) => (isNow ? player.current.play() : player.current.turnOff({ isQuiet: true })));
 
   function open(byKey: boolean) {
-    stop();
     setActive(STATES.indexOf(state));
     setIsByKey(byKey);
     setIsAbove(false);
-    setStatus('open');
-    player.current.play();
+    show();
     playSound('tap', { force: 0.4 });
-  }
-  function close() {
-    if (!isOpen) return;
-    setStatus('closing');
-    player.current.turnOff({ isQuiet: true });
-    play([[CLOSE_TIME, () => setStatus('closed')]]);
   }
   function choose(index: number) {
     onChange(STATES[index]);
@@ -48,20 +37,18 @@ export function StateMenu({ who, pack, name, state, onChange }: Props) {
     close();
   }
 
-  // Up instead of down, if only that fits
+  // Up instead of down, if only that fits. If nothing fits, it goes where there is more room, and scrolls
   useLayoutEffect(() => {
     if (!isOpen || !list.current || !box.current) return;
     const { top, bottom } = box.current.getBoundingClientRect();
-    const height = list.current.offsetHeight + EDGE;
-    setIsAbove(bottom + height > innerHeight && top > height);
-  }, [isOpen]);
-
-  useEffect(() => {
-    if (!isOpen) return undefined;
-    const press = (event: PointerEvent) => { if (!box.current?.contains(event.target as Node)) close(); };
-    addEventListener('pointerdown', press);
-    return () => removeEventListener('pointerdown', press);
-  });
+    const [above, below] = [top - EDGE - GAP, innerHeight - bottom - EDGE - GAP];
+    const height = list.current.scrollHeight;
+    setIsAbove(height > below && above > below);
+    list.current.style.maxHeight = height > Math.max(above, below) ? `${Math.max(above, below)}px` : '';
+    const chosen = list.current.querySelector<HTMLElement>('[aria-selected="true"]')!;
+    list.current.scrollTop = chosen.offsetTop + chosen.offsetHeight + EDGE - list.current.clientHeight;
+  }, [isOpen, box]);
+  useEffect(() => { if (isOpen && isByKey) list.current?.children[active]?.scrollIntoView({ block: 'nearest' }); }, [isOpen, isByKey, active]);
 
   function type(event: KeyboardEvent) {
     const { key } = event;
@@ -76,7 +63,7 @@ export function StateMenu({ who, pack, name, state, onChange }: Props) {
     if (key === 'Tab') { close(); return; }
     const from = letter ? STATES.findIndex((_, i) => STATES[(active + 1 + i) % STATES.length].startsWith(letter)) : -1;
     const next = { ArrowDown: Math.min(LAST, active + 1), ArrowUp: Math.max(0, active - 1), Home: 0, End: LAST }[key] ?? (from >= 0 ? (active + 1 + from) % STATES.length : undefined);
-    if (next !== undefined) setActive(next);
+    if (next !== undefined) { setIsByKey(true); setActive(next); }
     else if (key === 'Enter' || key === ' ') choose(active);
     else if (key === 'Escape') close();
     else return;
@@ -110,7 +97,7 @@ export function StateMenu({ who, pack, name, state, onChange }: Props) {
           {icon}
         </button>
         {status !== 'closed' && (
-          <ul ref={list} id={`${id}list`} role="listbox" aria-labelledby={`${id}who`} data-above={isAbove} data-instant={isByKey} data-closing={!isOpen}>
+          <ul ref={list} id={`${id}list`} role="listbox" aria-labelledby={`${id}who`} data-above={isAbove} data-instant={isByKey} data-closing={!isOpen} style={{ '--at': active } as CSSProperties}>
             {STATES.map((one, i) => (
               // Without this, a press takes the focus away from the button
               <li key={one} id={`${id}${i}`} role="option" aria-selected={one === state} data-active={i === active} onPointerDown={(event) => event.preventDefault()} onPointerMove={() => setActive(i)} onClick={() => choose(i)}>

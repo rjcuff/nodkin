@@ -27,6 +27,8 @@ export type Pose = {
 
 export type Pack = {
   name: string;
+  /** The one color you would give it */
+  color: string;
   rest: Values;
   /** [bounces a second, grip]. Less grip swings longer, 1 doesn't swing */
   feel: Record<string, readonly [number, number]> & { other: readonly [number, number] };

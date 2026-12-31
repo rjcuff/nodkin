@@ -151,6 +151,7 @@ export function makeMarble(name: string, marble: MarbleSpec, seed: number): Pack
 
   return {
     name,
+    color: base,
     rest: {
       x: 0, y: 0, tilt: 0, squash: 0, size: 1, faceX: 0, faceY: 0, lookX: 0, lookY: 0, open: 1, uneven: 0, wink: 0, blep: 0, follow: 1, cheeks: 0.6,
       spin: 0, flip: 0, crack: 0, drain: 0, hear: 0, voice: 0, think: 0, work: 0, spread: 1, ...ROUND, ...lips(3.2, 2.8), rate: 0.07,

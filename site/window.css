@@ -1,0 +1,98 @@
+/* The window of one character: watch it on the left, take it with you on the right */
+html:has(.library) { scrollbar-gutter: stable; }
+html:has(.window[open]) { overflow: hidden; }
+/* The columns are not under [open], because it keeps its shape while it fades out */
+.window { grid-template-columns: 400px minmax(0, 1fr); width: min(900px, 100vw - 24px); max-width: none; max-height: none; margin: auto; padding: 0; border: 0; background: none; color: var(--text); overflow: visible; outline: none; opacity: 0; transition: opacity 0.16s, scale 0.16s, translate 0.16s, display 0.16s allow-discrete, overlay 0.16s allow-discrete; scale: 0.98; }
+.window[open] { display: grid; opacity: 1; scale: 1; }
+@starting-style { .window[open] { opacity: 1; scale: 1; } }
+.window::backdrop { background: color-mix(in srgb, var(--page) 78%, transparent); opacity: 0; transition: opacity 0.16s, display 0.16s allow-discrete, overlay 0.16s allow-discrete; }
+.window[open]::backdrop { opacity: 1; transition-duration: 0.3s; }
+@starting-style { .window[open]::backdrop { opacity: 0; } }
+
+.stage { --glow: color-mix(in oklab, var(--tint) 34%, var(--panel)); position: relative; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; align-content: space-between; gap: 20px; padding: 40px 20px 22px; color: var(--text); }
+.stage::before { content: ''; position: absolute; inset: 0; border-radius: 32px 0 0 32px; background: radial-gradient(circle at 50% 28%, var(--glow), color-mix(in oklab, var(--tint) 9%, var(--panel)) 72%); animation: fade 0.18s; }
+.stage > * { position: relative; }
+.stage > .icon { position: absolute; z-index: 1; top: 12px; left: 12px; }
+.stage .icon { color: var(--text); flex: none; }
+.big { z-index: 2; width: 190px; height: 190px; will-change: transform; }
+/* Everything around the character comes a moment later, and the character is already on its way */
+.stage > :not(.big), .sheet > * { animation: arrive 0.5s var(--ease) 0.08s backwards; }
+.stage > .cast { animation-delay: 0.12s; } .stage > .sizes { animation-delay: 0.16s; }
+.sheet > .tabs { animation-delay: 0.12s; } .sheet > .codes { animation-delay: 0.15s; } .sheet > .button { animation-delay: 0.18s; } .sheet > .still { animation-delay: 0.21s; }
+@keyframes arrive { from { opacity: 0; translate: 0 14px; } }
+@keyframes fade { from { opacity: 0; } }
+
+.chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; max-width: 350px; }
+.chips button { display: inline-flex; align-items: center; gap: 4px; height: 36px; padding: 0 13px; border-radius: 99px; font-size: 0.9375rem; color: color-mix(in oklab, var(--text) 74%, transparent); transition: background-color 0.18s, color 0.15s, scale 0.45s var(--spring); }
+.chips [aria-pressed='true'] { background: var(--text); color: var(--page); }
+.chips button:active, .tabs button:active { scale: 0.93; transition-duration: 0.1s; }
+.chips .all { padding-left: 9px; }
+
+.cast { display: flex; align-items: center; width: 100%; }
+.cast > .icon:first-child:active svg { translate: -4px 0; } .cast > .icon:last-child:active svg { translate: 4px 0; }
+.cast svg { transition: translate 0.45s var(--spring); }
+.strip { position: relative; flex: 1; min-width: 0; height: 58px; overflow: hidden; touch-action: pan-y; cursor: grab; user-select: none; mask-image: linear-gradient(to right, transparent, #000 22%, #000 78%, transparent); }
+.strip:active { cursor: grabbing; }
+.strip button { position: absolute; top: 5px; left: calc(50% - 24px); display: grid; place-items: center; width: 48px; height: 48px; border-radius: 18px; transition: background-color 0.2s; }
+.strip [aria-pressed='true'] { background: color-mix(in oklab, var(--text) 14%, transparent); }
+.strip .mark { transition: scale 0.45s var(--spring); pointer-events: none; }
+.strip [aria-pressed='true'] .mark { scale: 1.2; }
+.strip button:focus-visible { outline-offset: -2px; }
+
+.sizes { display: flex; align-items: flex-end; gap: 10px; }
+.sizes button { display: grid; justify-items: center; align-items: end; gap: 8px; min-width: 56px; padding: 4px 4px 6px; border-radius: 16px; font-size: 0.875rem; color: color-mix(in oklab, var(--text) 74%, transparent); }
+.sizes .name::before { inset: -2px -10px; background: color-mix(in oklab, var(--text) 16%, transparent); }
+.sizes svg { transition: scale 0.45s var(--spring); }
+.sizes button:active svg { scale: 0.85; transition-duration: 0.1s; }
+
+.sheet { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-content: start; align-items: center; gap: 0 12px; padding: 26px 26px 24px; isolation: isolate; }
+.sheet::before { content: ''; position: absolute; z-index: -1; inset: 0; border-radius: 0 32px 32px 0; background: var(--panel); animation: fade 0.18s; }
+.sheet > * { grid-column: 1 / -1; }
+.window > .close { position: absolute; z-index: 3; top: 12px; right: 12px; animation: arrive 0.5s var(--ease) 0.08s backwards; }
+.still p { grid-column: 1 / -1; color: var(--soft); font-size: 0.9375rem; text-align: center; }
+.close svg { transition: rotate 0.5s var(--spring); }
+.where { color: var(--soft); }
+.sheet h2 { grid-column: 1; font-size: 2rem; font-weight: 600; line-height: 1.2; letter-spacing: -0.015em; }
+.swatch { grid-column: 2; }
+.hex { display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 6px 0 10px; border-radius: 99px; color: var(--soft); font-family: 'Geist Mono Variable', monospace; font-size: 0.8125rem; transition: color 0.15s, scale 0.3s var(--ease); }
+.hex::before { content: ''; width: 14px; height: 14px; border-radius: 50%; background: var(--tint); transition: background-color 0.3s, scale 0.45s var(--spring); }
+.hex:active { scale: 0.96; }
+
+.tabs { position: relative; display: flex; justify-self: start; margin: 16px 0 10px -4px; }
+.tabs button { position: relative; height: 38px; padding: 0 15px; border-radius: 99px; font-size: 0.9375rem; color: var(--soft); transition: color 0.15s, scale 0.45s var(--spring); }
+.tabs [aria-selected='true'] { color: var(--text); }
+.pill { position: absolute; top: 0; left: 0; height: 38px; border-radius: 99px; background: var(--chosen); transition: translate 0.4s var(--ease), width 0.4s var(--ease); }
+.codes { display: grid; border-radius: 20px; background: var(--page); }
+:root[data-theme='light'] .codes { background: #fff; }
+.codes pre { grid-area: 1 / 1; padding: 18px 20px; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.875rem; line-height: 1.65; transition: opacity 0.18s, translate 0.35s var(--ease); }
+.codes [data-hidden='true'] { visibility: hidden; opacity: 0; translate: 0 6px; transition-duration: 0s; }
+.sheet .button { justify-content: center; width: 100%; height: 50px; margin-top: 12px; font-family: inherit; font-size: 1.0625rem; font-weight: 500; }
+.sheet .button:active { scale: 0.97; }
+.still { display: grid; grid-template-columns: 1.5fr 1fr 1fr; gap: 8px; margin-top: 8px; }
+.still .small { display: inline-flex !important; align-items: center; justify-content: center; gap: 6px; height: 44px; padding: 0 12px; }
+
+@media (hover: hover) {
+  .chips button:not([aria-pressed='true']):hover { color: var(--text); background: color-mix(in oklab, var(--text) 10%, transparent); }
+  .tabs button:hover, .hex:hover, .sizes button:hover { color: var(--text); }
+  .hex:hover::before { scale: 1.25; }
+  .close:hover svg { rotate: 90deg; }
+  .cast > .icon:first-child:hover svg { translate: -3px 0; } .cast > .icon:last-child:hover svg { translate: 3px 0; }
+  .strip button:not([aria-pressed='true']):hover .mark { scale: 1.12; }
+}
+/* On a phone, and in a low window, it is one tall piece that scrolls */
+@media (max-width: 860px), (max-height: 620px) {
+  .window { grid-template-columns: minmax(0, 1fr); width: min(460px, 100vw - 16px); max-height: calc(100dvh - 16px); margin: auto auto 8px; border-radius: 32px; background: var(--panel); overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: none; }
+  .window[open] { animation: sheet 0.5s var(--ease); }
+  .window:not([open]) { translate: 0 24px; }
+  @keyframes sheet { from { translate: 0 60%; opacity: 0; } }
+  .stage { gap: 14px; padding: 26px 12px 16px; }
+  .stage::before { border-radius: 0; }
+  .big { width: 148px; height: 148px; }
+  .codes [data-hidden='true'] { display: none; }
+  .sheet { position: static; padding: 18px 20px 20px; }
+  .sheet::before { content: none; }
+  /* It stays in the corner while the rest scrolls */
+  .stage { grid-area: 1 / 1; } .sheet { grid-area: 2 / 1; }
+  .window > .close { grid-area: 1 / 1 / span 2; position: sticky; right: auto; align-self: start; justify-self: end; margin: 12px 12px 0 0; background: var(--raised); color: var(--text); }
+}
+@media (prefers-reduced-motion: reduce) { .window::backdrop { transition: none; } }

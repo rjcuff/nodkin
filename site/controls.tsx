@@ -1,7 +1,9 @@
 import { Flourish, copied, dimmed, getMuted, muted, setMuted, useFlourish } from 'flourishes';
 import { github } from 'flourishes/logos';
 import { useEffect, useRef, useState } from 'react';
+import type { ComponentProps } from 'react';
 import { useCopy } from './hooks.ts';
+import { short, useStars } from './stars.ts';
 
 const MUTED = 'nodkin-muted';
 const THEME = 'nodkin-theme'; // index.html reads it too, before the first paint
@@ -11,15 +13,18 @@ const recall = (key: string) => { try { return localStorage.getItem(key); } catc
 const remember = (key: string, value: string) => { try { localStorage.setItem(key, value); } catch { /* it still works until the page closes */ } };
 setMuted(recall(MUTED) === 'yes');
 
+const STAR = 'M8 .9c.4 0 .8.2 1 .6l1.700 3.500 3.900.600c.9.100 1.300 1.200.600 1.900l-2.800 2.700.700 3.800c.100.900-.800 1.600-1.600 1.200L8 13.400l-3.500 1.800c-.800.400-1.700-.300-1.600-1.200l.700-3.800L.800 7.500c-.700-.700-.300-1.800.600-1.900l3.900-.600L7 1.500c.200-.400.600-.600 1-.600Z';
 const quietMuted = { ...muted, color: 'currentColor' };
 const quietDimmed = { ...dimmed, color: 'currentColor' };
 
+type CopyProps = { text: string; className?: string; onCopy?: () => void; children: string };
+
 /** A copy button that keeps its width while it says "Copied". */
-export function Copy({ text, onCopy, children }: { text: string; onCopy?: () => void; children: string }) {
+export function Copy({ text, className = 'button', onCopy, children }: CopyProps) {
   const { result, copy } = useCopy();
   const [icon, player] = useFlourish(copied, { size: 22 });
   return (
-    <button type="button" className="button" onClick={async () => { if (await copy(text)) { player.current.play(); onCopy?.(); } }}>
+    <button type="button" className={className} onClick={async () => { if (await copy(text)) { player.current.play(); onCopy?.(); } }}>
       <span className="stack">
         <span className="words" data-hidden={result !== null}>{children}</span>
         <span className="words" data-hidden={result === null} role="status">{result === 'failed' ? 'Can’t copy' : result && 'Copied'}</span>
@@ -44,9 +49,20 @@ export function Sound() {
   );
 }
 
-export function GitHub({ href }: { href: string }) {
+type GitHubProps = Omit<ComponentProps<'a'>, 'children' | 'onClick'> & { href: string; hasWord?: boolean };
+
+/** A link to the repo with its number of stars. */
+export function GitHub({ href, hasWord = false, className = 'github', ...props }: GitHubProps) {
   const [icon, player] = useFlourish(github, { size: 24 });
-  return <a className="github" aria-label="Star on GitHub" href={href} target="_blank" rel="noreferrer" onClick={() => player.current.play()}>{icon}<span>Star</span></a>;
+  const stars = useStars();
+  const label = stars === null ? 'Star on GitHub' : `Star on GitHub, ${stars} ${stars === 1 ? 'star' : 'stars'} so far`;
+  return (
+    <a {...props} className={className} aria-label={label} href={href} target="_blank" rel="noreferrer" onClick={() => player.current.play()}>
+      {icon}
+      {(hasWord || stars === null) && <span>Star</span>}
+      {stars !== null && <span className="count"><svg viewBox="0 0 16 16" width="13" height="13" fill="currentColor" aria-hidden="true"><path d={STAR} /></svg>{short(stars)}</span>}
+    </a>
+  );
 }
 
 const paint = (theme: keyof typeof PAGE) => {

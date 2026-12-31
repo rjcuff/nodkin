@@ -1,8 +1,10 @@
-:root {
+:root, [data-theme='dark'] {
   color-scheme: dark;
   --page: #000; --panel: #121212; --raised: #1c1c1c; --hover: #2a2a2a; --chosen: #2b2b2b; --pressed: #383838;
   --text: #fff; --soft: #a1a1a1; --faint: #6f6f6f; --button-hover: #e2e2e2;
   --word: #c9a5ff; --quote: #7fe3c4; --tag: #7cc7ff; --number: #ffb978;
+}
+:root {
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
   /* A spring: it goes a little too far and comes back */
   --spring: linear(0, 0.036 4%, 0.279 12%, 0.62 20%, 0.904 28%, 1.067 36%, 1.115 43%, 1.093 51%, 1.043 60%, 1.002 69%, 0.985 78%, 0.989 88%, 1);
@@ -12,7 +14,7 @@
   -webkit-font-smoothing: antialiased;
 }
 
-:root[data-theme='light'] {
+[data-theme='light'] {
   color-scheme: light;
   --page: #fff; --panel: #f5f4f8; --raised: #edecf2; --hover: #e2e0e9; --chosen: #e4e2eb; --pressed: #d6d3df;
   --text: #17141f; --soft: #65616f; --faint: #a7a3b0; --button-hover: #37323f;
@@ -39,13 +41,15 @@ h1 { font-weight: 600; max-width: 11.5em; font-size: clamp(2.5rem, 5.8vw, 7rem);
 /* The picked character gets a soft pill behind its name. The navbar only turns white */
 .name { position: relative; isolation: isolate; }
 .name::before { content: ''; position: absolute; z-index: -1; inset: -5px -12px; border-radius: 99px; background: var(--chosen); opacity: 0; transition: opacity 0.15s; }
-[aria-pressed='true'] > .name { color: var(--text); }
-[aria-pressed='true'] > .name::before { opacity: 1; }
+:is([aria-pressed='true'], [data-picked='true']) > .name { color: var(--text); }
+:is([aria-pressed='true'], [data-picked='true']) > .name::before { opacity: 1; }
 .lift { display: inline-block; }
 .lift, .nav .tools svg { transition: translate 0.5s var(--spring), rotate 0.5s var(--spring), scale 0.5s var(--spring); }
 .unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .brand { display: flex; align-items: center; gap: 8px; justify-self: start; min-height: 44px; color: inherit; text-decoration: none; font-size: 1.625rem; font-weight: 600; letter-spacing: -0.01em; line-height: 1; }
-.star { display: inline-block; width: 1.16em; height: 1.16em; margin: 0 0.06em; vertical-align: -0.24em; }
+.star { display: inline-block; width: 1.16em; height: 1.16em; margin: 0 0.06em; vertical-align: -0.24em; border-radius: 0.3em; transition: scale 0.45s var(--spring); }
+.star:active { scale: 0.86; transition-duration: 0.1s; }
+@keyframes pop { from { scale: 0.4; rotate: -14deg; } }
 .pitch p { margin: 18px 0 30px; font-size: 1.25rem; line-height: 1.45; color: var(--soft); text-wrap: balance; }
 
 .button { display: inline-flex; align-items: center; gap: 12px; height: 46px; padding: 0 18px 0 22px; border-radius: 99px; background: var(--text); color: var(--page); font-family: 'Geist Mono Variable', monospace; font-size: 0.875rem; transition: background-color 0.15s, scale 0.3s var(--ease); }
@@ -65,24 +69,26 @@ h1 { font-weight: 600; max-width: 11.5em; font-size: clamp(2.5rem, 5.8vw, 7rem);
   .icon:hover, .nav nav a:hover { color: var(--text); }
   .github:hover { background: var(--hover); }
   .button:hover { background: var(--button-hover); }
+  .star:hover:not(:active) { scale: 1.08; }
 }
 @media (max-width: 760px) {
   .crowd { left: -34%; right: -34%; }
   .nav { inset: 14px 0 auto; padding: 0 12px 0 16px; }
   .nav nav { gap: 0; }
-  .github { width: 44px; height: 44px; padding: 0; justify-content: center; background: none; }
-  .github span { display: none; }
+  .github { gap: 5px; height: 44px; padding: 0 8px; background: none; }
+  .github > span:not(.count), .github .count svg { display: none; }
   .tools { gap: 0; }
-  .tools .icon, .github { width: 40px; }
+  .tools .icon { width: 40px; }
 }
 @media (max-width: 480px) {
   .nav { grid-template-columns: 1fr auto auto; }
   .nav { padding: 0 6px 0 12px; }
   .nav nav a { padding: 0 6px; font-size: 0.9375rem; }
-  .tools .icon, .github { width: 36px; }
+  .tools .icon { width: 36px; }
+  .github { padding: 0 5px; }
   .brand { gap: 5px; font-size: 1.25rem; }
 }
-@media (max-width: 367px) { .brand span { display: none; } }
+@media (max-width: 379px) { .brand span { display: none; } }
 @media (max-height: 520px) {
   .nav { top: 8px; }
   .hero { --unit: 92px; padding: 24px 24px calc(var(--unit) * 1.3); }
@@ -99,6 +105,7 @@ h1 { font-weight: 600; max-width: 11.5em; font-size: clamp(2.5rem, 5.8vw, 7rem);
 }
 /* Everything in the navbar does the same small thing: up on hover, squashed on press */
 @media (prefers-reduced-motion: no-preference) {
+  .star .mark { animation: pop 0.55s var(--spring); }
   .nav { --tilt: -4deg; }
   .nav nav a:nth-child(2), .nav .github { --tilt: 4deg; }
   .nav :is(a, button):focus-visible :is(.lift, .tools svg) { translate: 0 -3px; rotate: var(--tilt); }
