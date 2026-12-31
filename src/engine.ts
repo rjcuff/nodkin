@@ -1,5 +1,6 @@
 // Moves marks. A pose says where everything wants to be, and springs follow it,
 // so a state can change at any moment and nothing ever jumps.
+import { turnsFor } from './crowd.ts';
 import { clamp } from './math.ts';
 import { SHARED, START, stillValues } from './still.ts';
 import type { Attributes, Look, MarkState, Pack, Values } from './types.ts';
@@ -9,21 +10,33 @@ const LONGEST_FRAME = 0.05; // seconds
 const GAZE_REACH = 260; // px. This far away, the eyes are all the way to the side
 const WHOLE_TURNS = ['spin', 'flip']; // values where 1 is all the way around
 const WOW_TIME = 620; // ms of surprise after a click
+const CALM_AFTER = 1200; // ms in the idle state until the springs have come to rest
 const SHARED_FEEL: Record<string, readonly [number, number]> = { gazeX: [3.4, 0.8], gazeY: [3.4, 0.8], press: [3.1, 0.24], wow: [6, 0.7], rate: [1.6, 1] };
 
-type Runner = { move: (seconds: number) => void; point: (event: PointerEvent) => void; isInteractive: boolean };
+type Runner = { seat: number; waited: number; width: number; isCalm: () => boolean; move: (seconds: number) => void; point: (event: PointerEvent) => void; isInteractive: boolean };
 const running = new Set<Runner>();
 const pointed = new Set<Runner>();
 let frame = 0;
 let last = 0;
+let count = 0; // frames
+let seats = 0;
 
 function tick(now: number) {
   const seconds = Math.min(LONGEST_FRAME, Math.max(0, now - last) / 1000);
   last = now;
-  running.forEach((runner) => runner.move(seconds));
+  count += 1;
+  const isTouch = running.size > 1 && matchMedia('(pointer: coarse)').matches;
+  running.forEach((runner) => {
+    runner.waited += seconds;
+    const turns = runner.isCalm() ? turnsFor(running.size, runner.width, isTouch) : 1;
+    if ((count + runner.seat) % turns) return;
+    runner.move(runner.waited);
+    runner.waited = 0;
+  });
   frame = running.size ? requestAnimationFrame(tick) : 0;
 }
 function run(runner: Runner) {
+  if (!running.has(runner)) runner.waited = 0;
   running.add(runner);
   if (frame) return;
   last = performance.now();
@@ -94,6 +107,10 @@ export function bringToLife(svg: SVGSVGElement, pack: Pack, options: LiveOptions
   }
 
   const runner: Runner = {
+    seat: seats++,
+    waited: 0,
+    width: Infinity,
+    isCalm: () => state === 'idle' && time > CALM_AFTER && !isPressed && life > wowUntil + CALM_AFTER,
     isInteractive: false,
     move,
     point({ clientX, clientY }) {
@@ -139,7 +156,12 @@ export function bringToLife(svg: SVGSVGElement, pack: Pack, options: LiveOptions
   }
 
   paint();
-  const watcher = new IntersectionObserver((entries) => { isSeen = entries[entries.length - 1].isIntersecting; update(); });
+  const watcher = new IntersectionObserver((entries) => {
+    const entry = entries[entries.length - 1];
+    isSeen = entry.isIntersecting;
+    runner.width = entry.boundingClientRect.width;
+    update();
+  });
   watcher.observe(svg);
   calm.addEventListener('change', update);
   setInteractive(options.interactive);

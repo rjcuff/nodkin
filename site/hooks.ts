@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import type { FocusEvent } from 'react';
 
 /** Runs steps after some time. Starting again, or leaving the page, drops the old ones. */
 export function useSteps() {
@@ -28,6 +29,7 @@ const MENU_CLOSE_TIME = 130; // ms, the same as in menus.css
 export function useMenu(onChange?: (isOpen: boolean) => void) {
   const [status, setStatus] = useState<'closed' | 'open' | 'closing'>('closed');
   const box = useRef<HTMLDivElement>(null);
+  const isPressing = useRef(false);
   const { play, stop } = useSteps();
   const isOpen = status === 'open';
   const open = () => { stop(); setStatus('open'); onChange?.(true); };
@@ -39,11 +41,18 @@ export function useMenu(onChange?: (isOpen: boolean) => void) {
   };
   useEffect(() => {
     if (!isOpen) return undefined;
-    const press = (event: PointerEvent) => { if (!box.current?.contains(event.target as Node)) close(); };
+    const press = (event: PointerEvent) => {
+      isPressing.current = Boolean(box.current?.contains(event.target as Node));
+      if (!isPressing.current) close();
+    };
+    const type = () => { isPressing.current = false; };
     addEventListener('pointerdown', press);
-    return () => removeEventListener('pointerdown', press);
+    addEventListener('keydown', type, true);
+    return () => { removeEventListener('pointerdown', press); removeEventListener('keydown', type, true); };
   });
-  return { status, isOpen, open, close, box };
+  // Safari never gives a pressed link the focus, so a press inside also takes it away. Closing then would swallow the press
+  const leave = (event: FocusEvent) => { if (!isPressing.current && !box.current?.contains(event.relatedTarget)) close(); };
+  return { status, isOpen, open, close, leave, box };
 }
 
 export const wantsLessMotion = (): boolean => matchMedia('(prefers-reduced-motion: reduce)').matches;

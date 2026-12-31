@@ -9,7 +9,7 @@ type Props = { contents: readonly (readonly [title: string, links: readonly (rea
 /** What is on this page. On a phone it is a button at the bottom that opens a list. */
 export function Contents({ contents, section }: Props) {
   const [icon, player] = useFlourish(chevron, { size: 20, sound: false });
-  const { status, isOpen, open, close, box } = useMenu((isNow) => {
+  const { status, isOpen, open, close, leave, box } = useMenu((isNow) => {
     if (isNow) player.current.play();
     else player.current.turnOff({ isQuiet: true });
     playSound('tap', { force: 0.4 });
@@ -22,7 +22,7 @@ export function Contents({ contents, section }: Props) {
     box.current?.querySelector('button')?.focus();
   };
   return (
-    <div className="contents" ref={box} data-status={status} onKeyDown={type} onBlur={(event) => { if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) close(); }}>
+    <div className="contents" ref={box} data-status={status} onKeyDown={type} onBlur={leave}>
       <button type="button" className="here" aria-expanded={isOpen} aria-controls="contents" onClick={(event) => {
         event.currentTarget.focus(); // Safari doesn't, and Escape needs it
         if (isOpen) close();

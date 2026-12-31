@@ -22,7 +22,7 @@ export function StateMenu({ who, pack, name, state, onChange }: Props) {
   const [isByKey, setIsByKey] = useState(false);
   const list = useRef<HTMLUListElement>(null);
   const [icon, player] = useFlourish(chevron, { size: 20, sound: false });
-  const { status, isOpen, open: show, close, box } = useMenu((isNow) => (isNow ? player.current.play() : player.current.turnOff({ isQuiet: true })));
+  const { status, isOpen, open: show, close, leave, box } = useMenu((isNow) => (isNow ? player.current.play() : player.current.turnOff({ isQuiet: true })));
 
   function open(byKey: boolean) {
     setActive(STATES.indexOf(state));
@@ -71,7 +71,7 @@ export function StateMenu({ who, pack, name, state, onChange }: Props) {
   }
 
   return (
-    <div className="pick" ref={box} onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) close(); }}>
+    <div className="pick" ref={box} onBlur={leave}>
       <span id={`${id}who`}>{who} is</span>
       <div className="menu">
         <button
@@ -100,7 +100,7 @@ export function StateMenu({ who, pack, name, state, onChange }: Props) {
           <ul ref={list} id={`${id}list`} role="listbox" aria-labelledby={`${id}who`} data-above={isAbove} data-instant={isByKey} data-closing={!isOpen} style={{ '--at': active } as CSSProperties}>
             {STATES.map((one, i) => (
               // Without this, a press takes the focus away from the button
-              <li key={one} id={`${id}${i}`} role="option" aria-selected={one === state} data-active={i === active} onPointerDown={(event) => event.preventDefault()} onPointerMove={() => setActive(i)} onClick={() => choose(i)}>
+              <li key={one} id={`${id}${i}`} role="option" aria-selected={one === state} data-active={i === active} onMouseDown={(event) => event.preventDefault()} onPointerMove={() => setActive(i)} onClick={() => choose(i)}>
                 <pack.Mark className="face" name={name} state={one} size={32} label="" />
                 {capital(one)}
               </li>
