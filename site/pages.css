@@ -87,10 +87,18 @@ code, pre { font-family: 'Geist Mono Variable', monospace; }
   /* Long lines go on below, so you can read all of it without scrolling sideways */
   .code pre { white-space: pre-wrap; overflow-wrap: anywhere; mask-image: none; }
   .demo { padding: 28px 20px; }
-  /* The rows go on until the edge of the screen */
   .lineup { gap: 14px; }
-  .row { margin-inline: -20px; padding-inline: 14px; }
-  .row + .row { margin-top: -60px; }
+}
+/* Not enough room for all twelve next to each other: two rows for each pack */
+@media (max-width: 680px) {
+  .row { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); height: auto; margin: 0 -6px; padding: 0; overflow: visible; }
+  .row + .row { margin-top: 0; }
+  .row button { height: 60px; padding-bottom: 6px; }
+  .row [aria-pressed='true'] { z-index: 1; }
+  .row [aria-pressed='true'] .mark { scale: 1.4; }
+  /* A name above it would cover the one behind. It is in the line on top instead */
+  .tip { display: none; }
+  .pick { order: -1; }
 }
 @media (max-width: 560px) {
   .title { margin-bottom: 8px; }
