@@ -1,7 +1,7 @@
 import { Flourish, copied, dimmed, getMuted, muted, setMuted, useFlourish } from 'flourishes';
 import { github } from 'flourishes/logos';
 import { useEffect, useRef, useState } from 'react';
-import type { ComponentProps } from 'react';
+import type { CSSProperties, ComponentProps } from 'react';
 import { useCopy } from './hooks.ts';
 import { short, useStars } from './stars.ts';
 import { note } from './track.ts';
@@ -54,14 +54,14 @@ type GitHubProps = Omit<ComponentProps<'a'>, 'children' | 'onClick'> & { href: s
 
 /** A link to the repo with its number of stars. */
 export function GitHub({ href, hasWord = false, className = 'github', ...props }: GitHubProps) {
-  const [icon, player] = useFlourish(github, { size: 24 });
+  const [icon] = useFlourish(github, { size: 24 });
   const stars = useStars();
   const label = stars === null ? 'Star on GitHub' : `Star on GitHub, ${stars} ${stars === 1 ? 'star' : 'stars'} so far`;
   return (
-    <a {...props} className={className} aria-label={label} href={href} target="_blank" rel="noreferrer" onClick={() => { player.current.play(); note('GitHub', { from: hasWord ? 'footer' : 'navbar' }); }}>
+    <a {...props} className={className} aria-label={label} href={href} target="_blank" rel="noreferrer" onClick={() => { note('GitHub', { from: hasWord ? 'footer' : 'navbar' }); }}>
       {icon}
       {(hasWord || stars === null) && <span>Star</span>}
-      {stars !== null && <span className="count"><svg viewBox="0 0 16 16" width="13" height="13" fill="currentColor" aria-hidden="true"><path d={STAR} /></svg>{short(stars)}</span>}
+      {stars !== null && <span className="count"><svg viewBox="0 0 16 16" width="13" height="13" fill="currentColor" aria-hidden="true"><path d={STAR} /></svg><span className="digits">{[...short(stars)].map((digit, i) => <span key={i} data-digit={digit} style={{ '--late': `${i * 45}ms` } as CSSProperties}>{digit}</span>)}</span></span>}
     </a>
   );
 }
