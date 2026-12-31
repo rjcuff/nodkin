@@ -1,0 +1,8 @@
+node_modules
+dist
+site-dist
+.shots
+*.tgz
+
+# Only for recording launch videos, on this computer
+site/reel

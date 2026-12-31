@@ -1,0 +1,85 @@
+{
+  "name": "boolings",
+  "version": "0.1.0",
+  "description": "Tiny animated characters that show what your AI is up to. SVG, no dependencies.",
+  "license": "MIT",
+  "author": "Ryan Cuff (https://ryancuff.com)",
+  "homepage": "https://github.com/rjcuff/boolings#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/rjcuff/boolings.git"
+  },
+  "bugs": "https://github.com/rjcuff/boolings/issues",
+  "keywords": [
+    "ai",
+    "agent",
+    "loader",
+    "thinking",
+    "avatar",
+    "character",
+    "svg",
+    "animation",
+    "react",
+    "usechat"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "files": [
+    "dist"
+  ],
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "react-server": "./dist/server.js",
+      "default": "./dist/index.js"
+    },
+    "./ghosts": {
+      "types": "./dist/react/ghosts.d.ts",
+      "react-server": "./dist/server/ghosts.js",
+      "default": "./dist/react/ghosts.js"
+    },
+    "./marbles": {
+      "types": "./dist/react/marbles.d.ts",
+      "react-server": "./dist/server/marbles.js",
+      "default": "./dist/react/marbles.js"
+    },
+    "./vanilla": {
+      "types": "./dist/vanilla.d.ts",
+      "default": "./dist/vanilla.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "node -e \"fs.rmSync('dist',{recursive:true,force:true})\" && tsc -p tsconfig.build.json",
+    "build:site": "tsc --noEmit && vite build",
+    "typecheck": "tsc --noEmit",
+    "test": "npm run build && node --test test/*.test.js",
+    "prepublishOnly": "npm test"
+  },
+  "peerDependencies": {
+    "react": ">=18"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@fontsource-variable/fredoka": "^6.0.1",
+    "@fontsource-variable/geist-mono": "^6.0.2",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "flourishes": "^0.8.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
