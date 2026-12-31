@@ -10,6 +10,7 @@ import { useSteps, wantsLessMotion } from './hooks.ts';
 import { NAME, capital } from './name.ts';
 import type { Picked } from './packs.ts';
 import { Strip, around } from './Strip.tsx';
+import { note } from './track.ts';
 
 const SIZES = [16, 24, 32, 48] as const;
 const SHOW_TIME = 1500; // ms for every state while it shows them all
@@ -120,7 +121,7 @@ export function Window({ picked, start, from, onPick, onClose }: Props) {
     onPick({ pack, name: pack.names[(index + by + pack.names.length) % pack.names.length] });
     playSound('tick', { force: 0.5 });
   };
-  const pickState = (next: MarkState) => { stop(); setIsShowing(false); setState(next); };
+  const pickState = (next: MarkState) => { note('State', { is: next, on: 'window' }); stop(); setIsShowing(false); setState(next); };
   const showAll = (isOn: boolean) => {
     setIsShowing(isOn);
     if (!isOn) { stop(); return; }
@@ -164,16 +165,16 @@ export function Window({ picked, start, from, onPick, onClose }: Props) {
       <div className="sheet">
         <p className="where">{pack.title}</p>
         <h2 aria-live="polite">{title}</h2>
-        <div className="swatch" style={{ '--tint': pack.colorOf(name) } as CSSProperties}><Copy className="hex" text={pack.colorOf(name)}>{pack.colorOf(name)}</Copy></div>
+        <div className="swatch" style={{ '--tint': pack.colorOf(name) } as CSSProperties}><Copy className="hex" what={`Color of ${name}`} text={pack.colorOf(name)}>{pack.colorOf(name)}</Copy></div>
         <Tabs codes={codes} tab={tab} onChange={setTab} />
         <div className="codes">
           {codes.map(({ title: kind, text }, i) => <pre key={kind} id={`code-${kind}`} role="tabpanel" aria-labelledby={`tab-${kind}`} data-hidden={i !== tab}><code>{colored(text)}</code></pre>)}
         </div>
-        <Copy text={codes[tab].text}>Copy code</Copy>
+        <Copy text={codes[tab].text} what={`${codes[tab].title} code of ${name}`}>Copy code</Copy>
         <div className="still" role="group" aria-label="Still picture">
-          <Copy className="small" text={drawingOf(name, state)}>Copy SVG</Copy>
-          <Flourish of={downloaded} className="small" size={20} label={`Download ${title} as an SVG`} onClick={() => saveOne(name, state)}>SVG</Flourish>
-          <Flourish of={downloaded} className="small" size={20} label={`Download ${title} as a PNG`} onClick={() => { savePng(name, state).then(() => setHasFailed(false), () => setHasFailed(true)); }}>PNG</Flourish>
+          <Copy className="small" what={`SVG of ${name}`} text={drawingOf(name, state)}>Copy SVG</Copy>
+          <Flourish of={downloaded} className="small" size={20} label={`Download ${title} as an SVG`} onClick={() => { saveOne(name, state); note('Download', { what: `SVG of ${name}`, state }); }}>SVG</Flourish>
+          <Flourish of={downloaded} className="small" size={20} label={`Download ${title} as a PNG`} onClick={() => { note('Download', { what: `PNG of ${name}`, state }); savePng(name, state).then(() => setHasFailed(false), () => setHasFailed(true)); }}>PNG</Flourish>
           {hasFailed && <p role="alert">This browser can't make a PNG. The SVG works.</p>}
         </div>
       </div>

@@ -6,6 +6,7 @@ import { Copy } from './controls.tsx';
 import { useSteps } from './hooks.ts';
 import { ABOUT, INSTALL } from './name.ts';
 import { PACKS } from './packs.ts';
+import { note } from './track.ts';
 
 const STAR_TIME = 2600; // ms before the one in the headline does something else
 const STAR_STATES: MarkState[] = ['idle', 'thinking', 'searching', 'working', 'done'];
@@ -32,8 +33,15 @@ const other = <Value,>(values: readonly Value[], now: Value) => {
 
 export function Hero() {
   const [turn, setTurn] = useState(0);
-  const [{ pack, name }, setStar] = useState(FIRST);
+  const [star, setStar] = useState(FIRST);
+  const { pack, name } = star;
   const [states, setStates] = useState<MarkState[]>(() => CROWD.map((_, i) => statesFor(i)[(i * 3) % statesFor(i).length]));
+
+  const swap = () => {
+    const next = other(EVERYONE, star);
+    setStar(next);
+    note('Swap headline', { to: next.name });
+  };
 
   const { play } = useSteps();
   /** Whoever copies the install line gets a cheer that runs through the crowd. */
@@ -57,9 +65,9 @@ export function Hero() {
   return (
     <section className="hero">
       <div className="pitch">
-        <h1>Put a <button type="button" className="star" aria-label={pack.tag.toLowerCase()} onClick={() => setStar((now) => other(EVERYONE, now))}><pack.Mark key={name} className="mark" name={name} state={STAR_STATES[turn % STAR_STATES.length]} size="100%" interactive label="" /></button> in&nbsp;your&nbsp;machine.</h1>
+        <h1>Put a <button type="button" className="star" aria-label={pack.tag.toLowerCase()} onClick={swap}><pack.Mark key={name} className="mark" name={name} state={STAR_STATES[turn % STAR_STATES.length]} size="100%" interactive label="" /></button> in&nbsp;your&nbsp;machine.</h1>
         <p>{ABOUT}</p>
-        <Copy text={INSTALL} onCopy={cheer}>{INSTALL}</Copy>
+        <Copy text={INSTALL} what="Install line on the home page" onCopy={cheer}>{INSTALL}</Copy>
       </div>
       <div className="crowd" aria-hidden="true">
         {CROWD.map(([name, x, y, size], i) => (

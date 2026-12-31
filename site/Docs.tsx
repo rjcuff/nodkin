@@ -12,6 +12,7 @@ import { INSTALL, NAME, capital } from './name.ts';
 import { COUNT, PACKS } from './packs.ts';
 import { Link } from './router.tsx';
 import { StateMenu } from './StateMenu.tsx';
+import { note } from './track.ts';
 
 const FROM = `${NAME}/ghosts`;
 
@@ -51,14 +52,14 @@ function Lineup() {
       {PACKS.map((row) => (
         <div key={row.id} className="row" role="group" aria-label={row.title}>
           {row.names.map((one) => (
-            <button key={one} type="button" aria-label={capital(one)} aria-pressed={one === name} onClick={() => setPicked({ pack: row, name: one })}>
+            <button key={one} type="button" aria-label={capital(one)} aria-pressed={one === name} onClick={() => { setPicked({ pack: row, name: one }); note('See character', { name: one, pack: row.id }); }}>
               <span className="tip" aria-hidden="true">{capital(one)}</span>
               <row.Mark className="mark" name={one} state={one === name ? state : 'idle'} size="100%" interactive label="" />
             </button>
           ))}
         </div>
       ))}
-      <StateMenu who={capital(name)} pack={pack} name={name} state={state} onChange={setState} />
+      <StateMenu who={capital(name)} pack={pack} name={name} state={state} onChange={(next) => { setState(next); note('State', { is: next, on: 'docs' }); }} />
       <Code label="Your character">{`import { ${pack.tag} } from "${NAME}/${pack.id}";\n\n<${pack.tag} name="${name}" state="${state}" size={56} interactive />`}</Code>
     </div>
   );
@@ -71,7 +72,7 @@ function Chat() {
     <div className="demo">
       <Ghost className="mark" name="echo" state={fromChatStatus(status)} size={72} interactive label="" />
       <p role="status"><code>{status}</code></p>
-      <button type="button" className="small" onClick={() => play(CHAT.map(([ms, next]) => [ms, () => setStatus(next)]))}>Send a message</button>
+      <button type="button" className="small" onClick={() => { play(CHAT.map(([ms, next]) => [ms, () => setStatus(next)])); note('Try the chat'); }}>Send a message</button>
     </div>
   );
 }

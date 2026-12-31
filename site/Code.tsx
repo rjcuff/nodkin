@@ -1,5 +1,6 @@
 import { copied, useFlourish } from 'flourishes';
 import { useCopy } from './hooks.ts';
+import { note } from './track.ts';
 
 // Enough for the short examples on this site
 const PARTS = /(?<word>\b(?:import|from|export|function|return|const|npm)\b|=>)|(?<quote>"[^"]*"|'[^']*')|(?<tag><\/?(?:[A-Za-z]\w*)?|\/?>)|(?<prop>\b\w+(?==["{])|\binteractive(?= \/>))|(?<number>\b\d+\b)/g;
@@ -19,7 +20,7 @@ export function CopyIcon({ text, label = 'Copy' }: { text: string; label?: strin
   const { result, copy } = useCopy();
   const [icon, player] = useFlourish(copied, { size: 22 });
   return (
-    <button type="button" className="icon" aria-label={label} onClick={async () => { if (await copy(text)) player.current.play(); }}>
+    <button type="button" className="icon" aria-label={label} onClick={async () => { if (await copy(text)) { player.current.play(); note('Copy', { what: label }); } }}>
       {icon}
       <span className="unseen" role="status">{result === 'failed' ? 'Can’t copy' : result && 'Copied'}</span>
     </button>

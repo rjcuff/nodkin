@@ -9,6 +9,7 @@ import { capital } from './name.ts';
 import { COUNT, PACKS, find } from './packs.ts';
 import type { Picked, SitePack } from './packs.ts';
 import { Link } from './router.tsx';
+import { note } from './track.ts';
 import { Window } from './Window.tsx';
 
 const WAVE = 45; // ms from one column or row to the next
@@ -31,7 +32,7 @@ export function Library() {
   });
   const [state, setState] = useState<MarkState>('idle');
 
-  const pick = useCallback((next: Picked) => { setPicked(next); setAddress(next.name); }, []);
+  const pick = useCallback((next: Picked) => { setPicked(next); setAddress(next.name); note('See character', { name: next.name, pack: next.pack.id }); }, []);
   const close = useCallback(() => { setOpened((now) => ({ ...now, away: '' })); setAddress(''); playSound('close', { force: 0.4 }); }, []);
   const open = (next: Picked, event: MouseEvent) => {
     const from = event.currentTarget.querySelector('.mark');
@@ -49,7 +50,7 @@ export function Library() {
       <div className="rail" role="group" aria-labelledby="doing">
         <p id="doing">What they are doing</p>
         {STATES.map((value) => (
-          <button key={value} type="button" aria-pressed={value === state} onClick={() => { setState(value); playSound('tick', { force: 0.4 }); }}>
+          <button key={value} type="button" aria-pressed={value === state} onClick={() => { setState(value); playSound('tick', { force: 0.4 }); note('State', { is: value, on: 'library' }); }}>
             {/* Only on a phone, where the rail is a bar at the bottom */}
             <span className="face" aria-hidden="true"><picked.pack.Mark name={picked.name} state={value} size={34} label="" /></span>
             <span className="what">{capital(value)}</span>
@@ -61,7 +62,7 @@ export function Library() {
           <section key={pack.id} id={pack.id} aria-labelledby={`${pack.id}-title`}>
             <div className="title">
               <h2 id={`${pack.id}-title`}>{pack.title}</h2>
-              <Flourish of={downloaded} className="small" size={20} label={`Download all ${pack.title}`} onClick={() => savePack(pack)}>Download all</Flourish>
+              <Flourish of={downloaded} className="small" size={20} label={`Download all ${pack.title}`} onClick={() => { savePack(pack); note('Download', { what: `All ${pack.title}` }); }}>Download all</Flourish>
             </div>
             <ul className="grid">
               {pack.names.map((name, i) => (

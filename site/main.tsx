@@ -16,6 +16,7 @@ import { Library } from './Library.tsx';
 import { Nav } from './Nav.tsx';
 import { LINE, NAME, capital } from './name.ts';
 import { usePath } from './router.tsx';
+import { startCounting } from './track.ts';
 
 /** Every character you press goes pop, and the pages in the navbar tap. */
 function pop(event: PointerEvent) {
@@ -47,4 +48,5 @@ function App() {
   return <div onPointerDown={pop}><Nav /><main ref={main} tabIndex={-1}><Page /></main>{path in PAGES && <Footer key={path} />}</div>;
 }
 
+startCounting();
 createRoot(document.getElementById('root')!).render(<StrictMode><App /></StrictMode>);

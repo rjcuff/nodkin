@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { ComponentProps } from 'react';
 import { useCopy } from './hooks.ts';
 import { short, useStars } from './stars.ts';
+import { note } from './track.ts';
 
 const MUTED = 'nodkin-muted';
 const THEME = 'nodkin-theme'; // index.html reads it too, before the first paint
@@ -17,14 +18,14 @@ const STAR = 'M8 .9c.4 0 .8.2 1 .6l1.700 3.500 3.900.600c.9.100 1.300 1.200.600 
 const quietMuted = { ...muted, color: 'currentColor' };
 const quietDimmed = { ...dimmed, color: 'currentColor' };
 
-type CopyProps = { text: string; className?: string; onCopy?: () => void; children: string };
+type CopyProps = { text: string; what: string; className?: string; onCopy?: () => void; children: string };
 
 /** A copy button that keeps its width while it says "Copied". */
-export function Copy({ text, className = 'button', onCopy, children }: CopyProps) {
+export function Copy({ text, what, className = 'button', onCopy, children }: CopyProps) {
   const { result, copy } = useCopy();
   const [icon, player] = useFlourish(copied, { size: 22 });
   return (
-    <button type="button" className={className} onClick={async () => { if (await copy(text)) { player.current.play(); onCopy?.(); } }}>
+    <button type="button" className={className} onClick={async () => { if (await copy(text)) { player.current.play(); note('Copy', { what }); onCopy?.(); } }}>
       <span className="stack">
         <span className="words" data-hidden={result !== null}>{children}</span>
         <span className="words" data-hidden={result === null} role="status">{result === 'failed' ? 'Can’t copy' : result && 'Copied'}</span>
@@ -44,7 +45,7 @@ export function Sound() {
       label="Mute sounds"
       aria-pressed={isMuted}
       isOn={isMuted}
-      onChange={(next) => { setMuted(next); remember(MUTED, next ? 'yes' : 'no'); setIsMuted(next); }}
+      onChange={(next) => { setMuted(next); remember(MUTED, next ? 'yes' : 'no'); note('Sound', { is: next ? 'off' : 'on' }); setIsMuted(next); }}
     />
   );
 }
@@ -57,7 +58,7 @@ export function GitHub({ href, hasWord = false, className = 'github', ...props }
   const stars = useStars();
   const label = stars === null ? 'Star on GitHub' : `Star on GitHub, ${stars} ${stars === 1 ? 'star' : 'stars'} so far`;
   return (
-    <a {...props} className={className} aria-label={label} href={href} target="_blank" rel="noreferrer" onClick={() => player.current.play()}>
+    <a {...props} className={className} aria-label={label} href={href} target="_blank" rel="noreferrer" onClick={() => { player.current.play(); note('GitHub', { from: hasWord ? 'footer' : 'navbar' }); }}>
       {icon}
       {(hasWord || stars === null) && <span>Star</span>}
       {stars !== null && <span className="count"><svg viewBox="0 0 16 16" width="13" height="13" fill="currentColor" aria-hidden="true"><path d={STAR} /></svg>{short(stars)}</span>}
@@ -79,6 +80,7 @@ export function Theme() {
     const theme = next ? 'dark' : 'light';
     setIsDark(next);
     remember(THEME, theme);
+    note('Theme', { is: theme });
     const box = spot.current!.getBoundingClientRect();
     document.documentElement.style.setProperty('--from', `${box.x + box.width / 2}px ${box.y + box.height / 2}px`);
     if (document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) document.startViewTransition(() => paint(theme));
