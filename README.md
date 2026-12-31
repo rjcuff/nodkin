@@ -61,7 +61,7 @@ boo.set({ state: 'thinking' });
 ## Good to know
 
 - In React, every pack has its own import, so you only load the one you use.
-- In a server component, a character is a still picture without JavaScript. With `interactive`, it moves.
+- In a server component, a character is a still picture. With `interactive`, or in a client component, it moves.
 - They rest while nobody can see them.
 - People who ask their device for less motion get a still picture for every state.
 

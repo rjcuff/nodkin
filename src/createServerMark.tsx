@@ -5,7 +5,7 @@ import { SIZE, readState, rootOf, sizeOf, sizeStyleOf } from './options.ts';
 import { renderInside } from './still.ts';
 import type { Pack } from './types.ts';
 
-/** In a server component a character is a still picture without JavaScript, unless it is interactive. */
+/** In a server component a character is a still picture, unless it is interactive. */
 export function createServerMark<Extra extends object = object>(pick: (props: Extra) => Pack, Live: ComponentType<MarkProps & Extra>) {
   return function Mark(props: MarkProps & Extra) {
     const id = `mark${useId().replace(/[^a-zA-Z0-9]/g, '')}-`;
