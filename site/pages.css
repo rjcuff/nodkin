@@ -44,11 +44,12 @@ code, pre { font-family: 'Geist Mono Variable', monospace; }
 .tag { color: var(--tag); }
 .prop, .number { color: var(--number); }
 
-.parts { display: grid; grid-template-columns: minmax(0, 1fr); gap: 72px; }
-.parts section { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; scroll-margin-top: 40px; }
+/* No grid in a grid here: whenever a character moves, Safari measures all of them again, with everything inside */
+.parts { display: flex; flex-direction: column; gap: 72px; }
+.parts section { display: flex; flex-direction: column; gap: 16px; scroll-margin-top: 40px; }
 
 /* Every pack stands in a row, and the one you pick grows */
-.lineup { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
+.lineup { display: flex; flex-direction: column; gap: 18px; }
 .row { display: flex; align-items: flex-end; height: 140px; margin: -40px 0 -12px; padding-bottom: 12px; overflow: auto hidden; scrollbar-width: none; }
 .row + .row { margin-top: -44px; }
 .row { pointer-events: none; }

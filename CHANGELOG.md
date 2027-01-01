@@ -2,7 +2,9 @@
 
 ## 0.2.1
 
-- Faster with many characters on one page: idle ones take turns, so phones keep up. Busy ones still move in every frame
+- Cats and Clouds are much lighter to draw, above all in Safari
+- Fixed: Safari cut off the tail of some cats
+- Faster with many characters on one page: idle ones take turns, and on a phone busy ones do too if there are more than 12
 
 ## 0.2.0
 

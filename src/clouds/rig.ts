@@ -155,14 +155,13 @@ export function makeCloud(name: string, cloud: CloudSpec, seed: number): Pack {
 
     shapes(id) {
       const line: Attributes = { fill: 'none', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' };
-      const outline = { href: `#${id}outline` };
       const radius = (i: number) => BOW_SIZE - i * BAND;
       return [
         ['defs', '', {}, [
           ['radialGradient', '', { id: `${id}air`, gradientUnits: 'userSpaceOnUse', cx: -10, cy: -14, r: 42 }, [['stop', '', { 'stop-color': cloud.light }], ['stop', '', { offset: 1, 'stop-color': cloud.deep }]]],
           ['linearGradient', '', { id: `${id}light`, x1: 0, y1: 0, x2: 0, y2: 1 }, [['stop', '', { 'stop-color': '#fff0a3' }], ['stop', '', { offset: 1, 'stop-color': '#ffd95c', 'stop-opacity': 0.68 }]]],
-          ['path', 'outline', { id: `${id}outline` }],
-          ['clipPath', '', { id: `${id}inside` }, [['use', '', outline]]],
+          // Three times the same path, because copies with <use> are built again in every frame
+          ['clipPath', '', { id: `${id}inside` }, [['path', 'inside']]],
         ]],
         ['g', 'bow', { ...line, 'stroke-linecap': 'butt', 'stroke-width': BAND + 0.2 }, [
           ...BOW.map((color, i): Shape => ['path', `bow${i}`, { d: `M${n(-radius(i))} 16V9A${n(radius(i))} ${n(radius(i))} 0 0 1 ${n(radius(i))} 9V16`, stroke: color, pathLength: 1 }]),
@@ -177,9 +176,9 @@ export function makeCloud(name: string, cloud: CloudSpec, seed: number): Pack {
         ['g', 'cloud', {}, [
           ...(cloud.back || cloud.spin ? [['g', 'back', {}, [...(cloud.spin ? [['g', '', { transform: `translate(${cloud.spin.x} ${cloud.spin.y})` }, [['g', 'spin', {}, cloud.spin.art]]] as Shape] : []), ...(cloud.back ?? [])]] as Shape] : []),
           ...(cloud.under ? [['g', 'under', {}, cloud.under] as Shape] : []),
-          ['use', '', { ...outline, fill: cloud.shade, ...edge(cloud.shade) }],
+          ['path', 'outline', { fill: cloud.shade, ...edge(cloud.shade) }],
           ['g', '', { 'clip-path': `url(#${id}inside)` }, [
-            ['use', '', { ...outline, fill: `url(#${id}air)`, transform: 'translate(-2 -1.500)' }],
+            ['path', 'air', { fill: `url(#${id}air)`, transform: 'translate(-2 -1.500)' }],
             ...(cloud.marks ?? []),
             ['rect', 'gloom', { x: -34, y: -34, width: 68, height: 52, fill: '#3b4260' }], ['rect', 'flash', { x: -34, y: -34, width: 68, height: 52, fill: '#fff6cf' }],
           ]],
@@ -210,6 +209,7 @@ export function makeCloud(name: string, cloud: CloudSpec, seed: number): Pack {
       const floor = Math.min(64 - 4 - y, 30);
       const weather = clamp(v.rain + v.beam + v.twist + v.bow + v.bolt);
       const bow = clamp(v.bow);
+      const outline = { d: outlinePath({ ...v, ears: v.ears + wow * 0.25 }, own) };
       const [lit, ground, spot] = [clamp(v.beam), 59, x + v.aim];
 
       const eye = ({ side, key }: { side: number; key: string }) => {
@@ -224,7 +224,7 @@ export function makeCloud(name: string, cloud: CloudSpec, seed: number): Pack {
 
       return {
         cloud: { transform: `translate(${n(x)} ${n(y)}) rotate(${n(v.tilt + v.gazeX * 2)}) translate(0 ${BOTTOM}) scale(${n(v.size / high)} ${n(v.size * high)}) translate(0 ${-BOTTOM})` },
-        outline: { d: outlinePath({ ...v, ears: v.ears + wow * 0.25 }, own) },
+        outline, air: outline, inside: outline,
         face: { transform: `translate(${n(lookX)} ${n(lookY)})` },
         cheeks: { opacity: n(clamp(v.cheeks) * 0.6) },
         gloom: { opacity: n(clamp(v.gloom) * 0.56) }, flash: { opacity: strike > 0 ? n(Math.exp(-strike / 120)) : 0 },
@@ -244,13 +244,13 @@ export function makeCloud(name: string, cloud: CloudSpec, seed: number): Pack {
         beam: { d: v.beam < 0.01 ? 'M0 0' : `M${n(x - 5)} ${n(y + 12)}H${n(x + 5)}L${n(spot + 12 * lit)} ${ground}H${n(spot - 12 * lit)}Z`, opacity: n(lit) },
         pool: v.beam < 0.01 ? AWAY : { transform: `translate(${n(spot)} ${ground}) scale(${n(lit)})` },
         twist: v.twist < 0.01 ? AWAY : { transform: `translate(${n(x)} ${n(y + 14)}) scale(${n(clamp(v.twist, 0, 1.1))})` },
-        ...Object.fromEntries(times(RINGS, (i) => [`ring${i}`, { transform: `translate(${n(wave(life - i * 130, 620) * (0.8 + i * 0.75))} ${n(i * 4.4)})` }])),
-        ...Object.fromEntries(times(RINGS, (i) => {
+        ...(v.twist < 0.01 ? {} : Object.fromEntries(times(RINGS, (i) => [`ring${i}`, { transform: `translate(${n(wave(life - i * 130, 620) * (0.8 + i * 0.75))} ${n(i * 4.4)})` }]))),
+        ...(v.twist < 0.01 ? {} : Object.fromEntries(times(RINGS, (i) => {
           // A gust runs around the front of every ring, and then behind it
           const turn = (phase + i * 0.21) * TAU;
           const wide = 15 - i * 2.8;
           return [`gust${i}`, { cx: n(-Math.cos(turn) * wide * 0.66), rx: n(Math.max(0, Math.sin(turn)) * wide * 0.3) }];
-        })),
+        }))),
         bow: v.bow < 0.01 ? AWAY : { transform: 'translate(32 36)' },
         ...Object.fromEntries(BOW.map((_, i) => [`bow${i}`, { 'stroke-dasharray': `${n(clamp(bow * 1.25 - i * 0.06))} 2` }])),
         bolt: v.bolt < 0.01 ? AWAY : { transform: `translate(${n(x + 1)} ${n(y + 12)}) rotate(${n(wave(life, 900) * 2)}) scale(${n(clamp(v.bolt, 0, 1.25))}) translate(0 7)` },

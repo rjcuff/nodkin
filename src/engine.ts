@@ -1,34 +1,39 @@
 // Moves marks. A pose says where everything wants to be, and springs follow it,
 // so a state can change at any moment and nothing ever jumps.
-import { turnsFor } from './crowd.ts';
+import { busyTurns, idleTurns } from './crowd.ts';
 import { clamp } from './math.ts';
 import { SHARED, START, stillValues } from './still.ts';
 import type { Attributes, Look, MarkState, Pack, Values } from './types.ts';
 
 const STEP = 0.0085; // seconds. Small steps, so a slow frame can't break a spring
+const ARRIVED = 0.0005; // this close and this slow, a spring is done
 const LONGEST_FRAME = 0.05; // seconds
 const GAZE_REACH = 260; // px. This far away, the eyes are all the way to the side
 const WHOLE_TURNS = ['spin', 'flip']; // values where 1 is all the way around
 const WOW_TIME = 620; // ms of surprise after a click
-const CALM_AFTER = 1200; // ms in the idle state until the springs have come to rest
+const FRESH = 1200; // ms after a change until the springs have come to rest
 const SHARED_FEEL: Record<string, readonly [number, number]> = { gazeX: [3.4, 0.8], gazeY: [3.4, 0.8], press: [3.1, 0.24], wow: [6, 0.7], rate: [1.6, 1] };
 
-type Runner = { seat: number; waited: number; width: number; isCalm: () => boolean; move: (seconds: number) => void; point: (event: PointerEvent) => void; isInteractive: boolean };
+type Runner = { seat: number; waited: number; width: number; isIdle: () => boolean; isFresh: () => boolean; move: (seconds: number) => void; point: (event: PointerEvent) => void; isInteractive: boolean };
 const running = new Set<Runner>();
 const pointed = new Set<Runner>();
 let frame = 0;
 let last = 0;
 let count = 0; // frames
 let seats = 0;
+let touch: MediaQueryList | undefined;
 
 function tick(now: number) {
   const seconds = Math.min(LONGEST_FRAME, Math.max(0, now - last) / 1000);
   last = now;
   count += 1;
-  const isTouch = running.size > 1 && matchMedia('(pointer: coarse)').matches;
+  touch ??= matchMedia('(pointer: coarse)');
+  const isTouch = touch.matches;
+  let busy = 0;
+  running.forEach((runner) => { if (!runner.isIdle()) busy += 1; });
   running.forEach((runner) => {
     runner.waited += seconds;
-    const turns = runner.isCalm() ? turnsFor(running.size, runner.width, isTouch) : 1;
+    const turns = runner.isFresh() ? 1 : runner.isIdle() ? idleTurns(running.size, runner.width, isTouch) : busyTurns(busy, isTouch);
     if ((count + runner.seat) % turns) return;
     runner.move(runner.waited);
     runner.waited = 0;
@@ -59,7 +64,8 @@ export type Live = { set: (options: Partial<LiveOptions>) => void; poke: () => v
 export function bringToLife(svg: SVGSVGElement, pack: Pack, options: LiveOptions): Live {
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
   const parts = new Map([...svg.querySelectorAll<SVGElement>('[data-k]')].map((part) => [part.dataset.k!, part]));
-  const written = new Map<string, string | number>();
+  const written = new Map<string, Attributes>();
+  const feels = new Map<string, readonly [pull: number, grip: number]>();
   let { state } = options;
   let values: Values = stillValues(pack, state);
   let speed: Values = {};
@@ -76,14 +82,35 @@ export function bringToLife(svg: SVGSVGElement, pack: Pack, options: LiveOptions
     for (const key in next) {
       const part = parts.get(key);
       if (!part) continue;
+      let before = written.get(key);
+      if (!before) written.set(key, before = {});
       for (const name in next[key]) {
-        const place = `${key} ${name}`;
         const value = next[key][name];
-        if (written.get(place) === value) continue;
-        written.set(place, value);
+        if (before[name] === value) continue;
+        before[name] = value;
         part.setAttribute(name, String(value));
       }
     }
+  }
+
+  /** One spring, in small steps. What has arrived costs nothing. */
+  function follow(name: string, goal: number, seconds: number) {
+    let value = values[name];
+    let pace = speed[name] ?? 0;
+    if (Math.abs(goal - value) < ARRIVED && Math.abs(pace) < ARRIVED) { values[name] = goal; speed[name] = 0; return; }
+    let feel = feels.get(name);
+    if (!feel) {
+      const [bounces, grip] = pack.feel[name] ?? SHARED_FEEL[name] ?? pack.feel.other;
+      feels.set(name, feel = [Math.PI * 2 * bounces, grip]);
+    }
+    const [pull, grip] = feel;
+    for (let left = seconds; left > 0; left -= STEP) {
+      const small = Math.min(STEP, left);
+      pace += (pull * pull * (goal - value) - 2 * grip * pull * pace) * small;
+      value += pace * small;
+    }
+    values[name] = value;
+    speed[name] = pace;
   }
 
   function move(seconds: number) {
@@ -93,15 +120,7 @@ export function bringToLife(svg: SVGSVGElement, pack: Pack, options: LiveOptions
       ...SHARED, ...pack.rest, ...pack.poses[state].act(time, life, look),
       gazeX: look.x, gazeY: look.y, press: isPressed ? 0.16 : 0, wow: life < wowUntil ? 1 : 0,
     };
-    for (let left = seconds; left > 0; left -= STEP) {
-      const small = Math.min(STEP, left);
-      for (const name in target) {
-        const [bounces, grip] = pack.feel[name] ?? SHARED_FEEL[name] ?? pack.feel.other;
-        const pull = Math.PI * 2 * bounces;
-        speed[name] = (speed[name] ?? 0) + (pull * pull * (target[name] - values[name]) - 2 * grip * pull * (speed[name] ?? 0)) * small;
-        values[name] += speed[name] * small;
-      }
-    }
+    for (const name in target) follow(name, target[name], seconds);
     phase += values.rate * seconds;
     paint();
   }
@@ -110,7 +129,8 @@ export function bringToLife(svg: SVGSVGElement, pack: Pack, options: LiveOptions
     seat: seats++,
     waited: 0,
     width: Infinity,
-    isCalm: () => state === 'idle' && time > CALM_AFTER && !isPressed && life > wowUntil + CALM_AFTER,
+    isIdle: () => state === 'idle',
+    isFresh: () => time < FRESH || isPressed || life < wowUntil + FRESH,
     isInteractive: false,
     move,
     point({ clientX, clientY }) {

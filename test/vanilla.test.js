@@ -17,3 +17,11 @@ test('the main import has every pack', () => {
   assert.deepEqual(Object.keys(all).sort(), ['CATS', 'CLOUDS', 'Cat', 'Cloud', 'GHOSTS', 'Ghost', 'MARBLES', 'Marble', 'STATES', 'fromChatStatus']);
   assert.equal(STATES.length, 7);
 });
+
+test('every clip is one path, because Safari draws anything else through a slow mask', () => {
+  for (const name of [...CATS, ...CLOUDS, ...GHOSTS, ...MARBLES]) {
+    const svg = toSvg({ name, state: 'searching' });
+    for (const [, inside] of svg.matchAll(/<clipPath[^>]*>(.*?)<\/clipPath>/g)) assert.match(inside, /^<path[^>]*\/>$/, name);
+    assert.ok(!svg.includes('<use'), name);
+  }
+});

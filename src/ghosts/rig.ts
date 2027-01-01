@@ -195,9 +195,8 @@ export function makeGhost(ghost: GhostSpec, seed: number): Pack {
       return [
         ['defs', '', {}, [
           ['radialGradient', '', { id: `${id}fill`, gradientUnits: 'userSpaceOnUse', cx: n(-wide * 0.35), cy: n(top + 8), r: 46 }, [['stop', '', { 'stop-color': ghost.light }], ['stop', '', { offset: 1, 'stop-color': ghost.deep }]]],
-          // One outline for the shade, the skin and the clip, so a frame writes it once
-          ['path', 'outline', { id: `${id}outline` }],
-          ['clipPath', '', { id: `${id}skin` }, [['use', '', { href: `#${id}outline` }]]],
+          // Three times the same path, because copies with <use> are built again in every frame
+          ['clipPath', '', { id: `${id}skin` }, [['path', 'skin']]],
           ...(ghost.hasTongue ? [['clipPath', '', { id: `${id}mouth` }, [['path', 'mouthClip']]] as Shape] : []),
         ]],
         ['g', 'ghost', {}, [
@@ -205,8 +204,8 @@ export function makeGhost(ghost: GhostSpec, seed: number): Pack {
           ...(costume.shoes ? ['shoeL', 'shoeR'].map((key): Shape => ['g', key, {}, [
             ['path', '', { fill: costume.shoes!, d: 'M-3.600-5H2V-1.500C5-1.400 7 .200 7 2.600H-3.600Z' }], ['path', '', { ...line, stroke: '#fff', 'stroke-width': 1.9, d: 'M-3 3.200H6.500' }],
           ]]) : []),
-          ['use', '', { href: `#${id}outline`, fill: ghost.shade, ...edge(ghost.shade) }],
-          ['g', '', clip, [['use', '', { href: `#${id}outline`, fill: `url(#${id}fill)`, transform: 'translate(-1.7 -1.5)' }], ...(costume.body ?? [])]],
+          ['path', 'outline', { fill: ghost.shade, ...edge(ghost.shade) }],
+          ['g', '', clip, [['path', 'sheet', { fill: `url(#${id}fill)`, transform: 'translate(-1.7 -1.5)' }], ...(costume.body ?? [])]],
           ['g', 'face', {}, [
             ['g', 'cheeks', { fill: ghost.cheeks ?? '#ff7eb0' }, [-1, 1].map((side): Shape => ['ellipse', '', { cx: n(side * (count === 1 ? 11.5 : gap + 5.6)), cy: mouthY - 2.4, rx: 2.9, ry: 1.9 }])],
             ...(white ? eyes.map(({ side, key }): Shape => ['circle', `${key}White`, { cx: side * gap, cy: eyeY, fill: '#fff' }]) : []),
@@ -280,7 +279,7 @@ export function makeGhost(ghost: GhostSpec, seed: number): Pack {
 
       return {
         ghost: { transform: `translate(${n(32 + x)} ${n(33 + v.y + v.gazeY * 0.8)}) rotate(${n(v.tilt)}) scale(${n(1 / high)} ${n(high)})` },
-        outline: { d: body },
+        outline: { d: body }, sheet: { d: body }, skin: { d: body },
         hatBack: hat, hat,
         ...(costume.dangle ? { dangle: { transform: `rotate(${n(late * 1.5 + wave(own, 1700) * 5)} ${costume.dangle.at.join(' ')})` } } : {}),
         shoeL: { transform: `translate(-9 ${n(ghost.bottom + 5.5 + Math.max(0, wave(own, 1500)) * 1.5)}) rotate(${n(wave(own, 1500) * 9)}) scale(-1 1)` },

@@ -38,6 +38,7 @@ const INK = '#1d1433';
 const FLOOR = 21.5;
 const TAIL_FROM = [18.5, 16] as const;
 const TAIL_JOINTS = 13;
+const TIP_FROM = 9; // the joint where the tip gets its own color
 const HEARTS = 4;
 const HEART = 'M0 3.400C-6.400-.800-3.600-5.400 0-1.900 3.600-5.400 6.400-.800 0 3.400Z';
 const BOX_TOP = 5;
@@ -84,19 +85,22 @@ const earInside = (side: number, up: number, wide: number) => {
   return `M${n(side * tip[0])} ${n(tip[1])}L${n(side * outer[0])} ${n(outer[1])}L${n(side * inner[0])} ${n(inner[1])}Z`;
 };
 
-/** The tail as a row of joints, each one turned a little further. `from` cuts off the start. */
-function tailPath(v: Values, life: number, from = 0) {
+/** The tail as a row of joints, each one turned a little further. */
+function tailJoints(v: Values, life: number): (readonly [number, number])[] {
   const step = v.long / TAIL_JOINTS;
   let [x, y] = TAIL_FROM as readonly [number, number];
-  const points = [[x, y], ...times(TAIL_JOINTS, (i) => {
+  return [[x, y], ...times(TAIL_JOINTS, (i) => {
     const t = (i + 0.5) / TAIL_JOINTS;
     // The swing runs through the tail, and the tip swings the most
     const swing = v.swish * t * t * Math.sin((life / v.beat) * TAU - t * 2.6);
     const angle = ((v.aim + v.bendA * smooth(t / 0.36) + v.bendB * smooth((t - 0.28) / 0.36) + v.bendC * smooth((t - 0.56) / 0.44) + swing) * TAU) / 360;
     x += Math.cos(angle) * step;
     y -= Math.sin(angle) * step;
-    return [x, y];
-  })].slice(from);
+    return [x, y] as const;
+  })];
+}
+
+function tailPath(points: (readonly [number, number])[]) {
   const middle = (i: number) => `${n((points[i][0] + points[i + 1][0]) / 2)} ${n((points[i][1] + points[i + 1][1]) / 2)}`;
   const last = points.length - 1;
   return `M${n(points[0][0])} ${n(points[0][1])}L${middle(0)}${times(last - 1, (i) => `Q${n(points[i + 1][0])} ${n(points[i + 1][1])} ${middle(i + 1)}`).join('')}L${n(points[last][0])} ${n(points[last][1])}`;
@@ -222,10 +226,10 @@ export function makeCat(name: string, cat: CatSpec, seed: number): Pack {
       return [
         ['defs', '', {}, [
           ['radialGradient', '', { id: `${id}fur`, gradientUnits: 'userSpaceOnUse', cx: -9, cy: -12, r: 42 }, [['stop', '', { 'stop-color': cat.light }], ['stop', '', { offset: 1, 'stop-color': cat.deep }]]],
-          ['path', 'outline', { id: `${id}outline` }],
-          ['clipPath', '', { id: `${id}skin` }, [['use', '', { href: `#${id}outline` }]]],
-          // The bottom of the box. Without a box it is far below the cat
-          ['clipPath', '', { id: `${id}floor` }, [['rect', 'floor', { x: -40, y: -40, width: 144 }], ['rect', '', { x: 9, y: 30, width: 46, height: 24 }]]],
+          // Three times the same path, because copies with <use> are built again in every frame
+          ['clipPath', '', { id: `${id}skin` }, [['path', 'skin']]],
+          // The bottom of the box. Without a box it is far below the cat. One path, because Safari draws a clip of two shapes very slowly
+          ['clipPath', '', { id: `${id}floor` }, [['path', 'floor']]],
         ]],
         ['g', 'boxBack', {}, [['path', '', { d: 'M-25.500 0H25.500L20 6H-20Z', fill: '#8a5427', ...edge('#8a5427', 1.4) }]]],
         ['g', '', { 'clip-path': `url(#${id}floor)` }, [['g', 'cat', {}, [
@@ -233,9 +237,9 @@ export function makeCat(name: string, cat: CatSpec, seed: number): Pack {
             ['path', 'tailEdge', { stroke: cat.shade, 'stroke-width': tailWide + 2.2 }], ['path', 'tail', { stroke: cat.deep, 'stroke-width': tailWide, transform: 'translate(-.5 -.5)' }],
             ...(tip ? [['path', 'tailTip', { stroke: tip, 'stroke-width': tailWide, transform: 'translate(-.5 -.5)' }] as Shape] : []),
           ]],
-          ['use', '', { href: `#${id}outline`, fill: cat.shade, ...edge(cat.shade) }],
+          ['path', 'outline', { fill: cat.shade, ...edge(cat.shade) }],
           ['g', '', { 'clip-path': `url(#${id}skin)` }, [
-            ['use', '', { href: `#${id}outline`, fill: fur, transform: 'translate(-1.7 -1.4)' }],
+            ['path', 'fur', { fill: fur, transform: 'translate(-1.7 -1.4)' }],
             ...(cat.marks ?? []),
             ['g', '', { fill: cat.ear ?? '#ffb0b8', stroke: cat.ear ?? '#ffb0b8', 'stroke-width': 1.4, 'stroke-linejoin': 'round' }, [['path', 'insideL'], ['path', 'insideR']]],
           ]],
@@ -286,7 +290,9 @@ export function makeCat(name: string, cat: CatSpec, seed: number): Pack {
       const x = v.x + (state === 'error' && time > PUSH ? shake(time - PUSH, 4) : 0);
       const place = `translate(${n(32 + x)} ${n(33 + FLOOR + v.y)}) skewX(${n(-v.lean - v.gazeX * 2.5)}) scale(${n(1 / high)} ${n(high)}) translate(0 ${-FLOOR})`;
       const [earL, earR] = [v.earL + wow * 0.6, v.earR + wow * 0.6];
-      const long = { ...v, swish: v.swish + wow * 24 };
+      const joints = tailJoints({ ...v, swish: v.swish + wow * 24 }, own);
+      const tail = { d: tailPath(joints) };
+      const outline = { d: outlinePath(wide, earL, earR) };
       const [strokeA, strokeB] = eyeStrokes(v);
       const open = v.open * (1 + wow * 0.12);
       const whites = iris ? clamp(v.whites) : 0;
@@ -321,9 +327,9 @@ export function makeCat(name: string, cat: CatSpec, seed: number): Pack {
 
       return {
         cat: { transform: place }, arms: { transform: place },
-        outline: { d: outlinePath(wide, earL, earR) }, insideL: { d: earInside(-1, earL, wide) }, insideR: { d: earInside(1, earR, wide) },
-        floor: { height: n(v.box > 0.3 ? 40 + 33 + BOX_TOP + 1 : 144) },
-        tailEdge: { d: tailPath(long, own) }, tail: { d: tailPath(long, own) }, ...(tip ? { tailTip: { d: tailPath(long, own, 9) } } : {}),
+        outline, fur: outline, skin: outline, insideL: { d: earInside(-1, earL, wide) }, insideR: { d: earInside(1, earR, wide) },
+        floor: { d: `M-40-40H104V${v.box > 0.3 ? 33 + BOX_TOP + 1 : 104}H-40ZM9 30H55V54H9Z` },
+        tailEdge: tail, tail, ...(tip ? { tailTip: { d: tailPath(joints.slice(TIP_FROM)) } } : {}),
         face: { transform: `translate(${n(lookX)} ${n(lookY)}) rotate(${n(v.nod)})` },
         cheeks: { opacity: n(clamp(v.cheeks) * 0.6) },
         whiskL: whisk(-1), whiskR: whisk(1),
@@ -347,6 +353,7 @@ export function makeCat(name: string, cat: CatSpec, seed: number): Pack {
           // They keep coming, one after the other, as long as it purrs
           const age = time - 190 - i * 330;
           const far = state === 'done' && age > 0 ? (age % (HEARTS * 330)) / (HEARTS * 330) : 0;
+          if (!far) return [`heart${i}`, AWAY];
           const side = i % 2 ? 1 : -1;
           return [`heart${i}`, { transform: `translate(${n(32 + side * (15 + easeOut(far) * (8 + i * 1.5)))} ${n(20 - easeOut(far) * (19 + i))}) rotate(${n(side * 14 + wave(life + i * 300, 1200) * 8)}) scale(${n(Math.sin(Math.min(1, far * 1.15) * Math.PI) ** 0.7 * (i > 1 ? 0.8 : 1.15) || 0)})` }];
         })),
